@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import pool from "@/lib/db";
-import StreamPlayer from "@/app/components/StreamPlayer";
+import StreamPlayer from "@/components/StreamPlayer";
 
 interface Props {
   params: Promise<{ id: string }>;
