@@ -45,6 +45,29 @@ function extractYouTubeId(url: string): string | null {
   }
 }
 
+// All info we need captured at drag-start, so no stale closure issues
+interface DragState {
+  id: number;
+  startX: number;
+  startY: number;
+  origPx: number;
+  origPy: number;
+  containerW: number;
+  containerH: number;
+  overlayW: number;
+  overlayH: number;
+}
+
+interface ResizeState {
+  id: number;
+  startX: number;
+  startY: number;
+  origW: number;
+  origH: number;
+  containerW: number;
+  containerH: number;
+}
+
 export default function DraggableOverlayEditor({
   overlays,
   onPositionChange,
@@ -53,49 +76,52 @@ export default function DraggableOverlayEditor({
   youtubeUrl,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-
-  const [dragging, setDragging] = useState<{
-    id: number;
-    startX: number;
-    startY: number;
-    origPx: number;
-    origPy: number;
-  } | null>(null);
-
-  const [resizing, setResizing] = useState<{
-    id: number;
-    startX: number;
-    startY: number;
-    origW: number;
-    origH: number;
-  } | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const resizeRef = useRef<ResizeState | null>(null);
 
   const [selected, setSelected] = useState<number | null>(null);
   const [showStream, setShowStream] = useState(true);
-
-  const getContainerRect = () => containerRef.current?.getBoundingClientRect();
 
   const videoId = extractYouTubeId(youtubeUrl || "");
   const embedUrl = videoId
     ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0`
     : null;
 
+  const getClient = (e: MouseEvent | TouchEvent) => {
+    if ("touches" in e && e.touches.length > 0) {
+      return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+    if ("clientX" in e) {
+      return { x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY };
+    }
+    return null;
+  };
+
   const handleDragStart = useCallback(
     (e: React.MouseEvent | React.TouchEvent, overlay: Overlay) => {
       e.preventDefault();
       e.stopPropagation();
 
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return;
+
       const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
       const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
 
       setSelected(overlay.id);
-      setDragging({
+
+      // Capture everything at mousedown — no need to look up overlay later
+      dragRef.current = {
         id: overlay.id,
         startX: clientX,
         startY: clientY,
         origPx: Number(overlay.pos_x),
         origPy: Number(overlay.pos_y),
-      });
+        containerW: rect.width,
+        containerH: rect.height,
+        overlayW: Number(overlay.width),
+        overlayH: Number(overlay.height),
+      };
     },
     [],
   );
@@ -105,17 +131,23 @@ export default function DraggableOverlayEditor({
       e.preventDefault();
       e.stopPropagation();
 
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return;
+
       const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
       const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
 
       setSelected(overlay.id);
-      setResizing({
+
+      resizeRef.current = {
         id: overlay.id,
         startX: clientX,
         startY: clientY,
         origW: Number(overlay.width),
         origH: Number(overlay.height),
-      });
+        containerW: rect.width,
+        containerH: rect.height,
+      };
     },
     [],
   );
@@ -124,48 +156,45 @@ export default function DraggableOverlayEditor({
     const handleMove = (e: MouseEvent | TouchEvent) => {
       if ("touches" in e) e.preventDefault();
 
-      const rect = getContainerRect();
-      if (!rect || rect.width === 0 || rect.height === 0) return;
+      const client = getClient(e);
+      if (!client) return;
 
-      const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
-      const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+      const drag = dragRef.current;
+      const resize = resizeRef.current;
 
-      if (dragging) {
-        const currentOverlay = overlays.find((o) => o.id === dragging.id);
-        if (!currentOverlay) return;
+      if (drag) {
+        const dx = client.x - drag.startX;
+        const dy = client.y - drag.startY;
 
-        const dxPercent = ((clientX - dragging.startX) / rect.width) * 100;
-        const dyPercent = ((clientY - dragging.startY) / rect.height) * 100;
+        const dxPct = (dx / drag.containerW) * 100;
+        const dyPct = (dy / drag.containerH) * 100;
 
-        const overlayWidthPct = (Number(currentOverlay.width) / rect.width) * 100;
-        const overlayHeightPct = (Number(currentOverlay.height) / rect.height) * 100;
+        const maxX = Math.max(0, 100 - (drag.overlayW / drag.containerW) * 100);
+        const maxY = Math.max(0, 100 - (drag.overlayH / drag.containerH) * 100);
 
-        const maxX = Math.max(0, 100 - overlayWidthPct);
-        const maxY = Math.max(0, 100 - overlayHeightPct);
+        const newX = Math.min(Math.max(drag.origPx + dxPct, 0), maxX);
+        const newY = Math.min(Math.max(drag.origPy + dyPct, 0), maxY);
 
-        const newX = Math.min(Math.max(dragging.origPx + dxPercent, 0), maxX);
-        const newY = Math.min(Math.max(dragging.origPy + dyPercent, 0), maxY);
-
-        onPositionChange(dragging.id, newX, newY);
+        onPositionChange(drag.id, newX, newY);
       }
 
-      if (resizing) {
-        const dx = clientX - resizing.startX;
-        const dy = clientY - resizing.startY;
+      if (resize) {
+        const dx = client.x - resize.startX;
+        const dy = client.y - resize.startY;
 
-        const newW = Math.min(Math.max(resizing.origW + dx, 40), rect.width * 0.95);
-        const newH = Math.min(Math.max(resizing.origH + dy, 20), rect.height * 0.95);
+        const newW = Math.min(Math.max(resize.origW + dx, 40), resize.containerW * 0.95);
+        const newH = Math.min(Math.max(resize.origH + dy, 20), resize.containerH * 0.95);
 
-        onSizeChange(resizing.id, Math.round(newW), Math.round(newH));
+        onSizeChange(resize.id, Math.round(newW), Math.round(newH));
       }
     };
 
     const handleUp = () => {
-      setDragging(null);
-      setResizing(null);
+      dragRef.current = null;
+      resizeRef.current = null;
     };
 
-    window.addEventListener("mousemove", handleMove);
+    window.addEventListener("mousemove", handleMove, { passive: false });
     window.addEventListener("mouseup", handleUp);
     window.addEventListener("touchmove", handleMove, { passive: false });
     window.addEventListener("touchend", handleUp);
@@ -176,7 +205,7 @@ export default function DraggableOverlayEditor({
       window.removeEventListener("touchmove", handleMove);
       window.removeEventListener("touchend", handleUp);
     };
-  }, [dragging, resizing, overlays, onPositionChange, onSizeChange]);
+  }, [onPositionChange, onSizeChange]);
 
   const activeOverlays = overlays.filter((o) => o.is_active);
 
@@ -185,7 +214,7 @@ export default function DraggableOverlayEditor({
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-3">
         <p className="text-zinc-400 text-xs">
-          Drag overlays anywhere on the preview to reposition. Use the ↘ handle to resize.
+          Drag overlays anywhere on the preview. Use the ↘ handle to resize.
         </p>
         {embedUrl && (
           <button
@@ -205,15 +234,17 @@ export default function DraggableOverlayEditor({
       {/* Editor canvas */}
       <div
         ref={containerRef}
-        className="relative w-full rounded-xl overflow-hidden select-none touch-none border border-zinc-700"
+        className="relative w-full rounded-xl overflow-hidden border border-zinc-700"
         style={{
           aspectRatio: "16 / 9",
           background: "#000",
-          minHeight: "200px",
+          userSelect: "none",
+          touchAction: "none",
+          minHeight: "180px",
         }}
         onClick={() => setSelected(null)}
       >
-        {/* YouTube iframe (pointer-events-none so drag still works) */}
+        {/* YouTube iframe — pointer-events:none so it never eats drag events */}
         {embedUrl && showStream ? (
           <iframe
             src={embedUrl}
@@ -221,10 +252,13 @@ export default function DraggableOverlayEditor({
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             className="absolute inset-0 w-full h-full"
-            style={{ pointerEvents: "none" }}
+            style={{ pointerEvents: "none", zIndex: 1 }}
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div
+            className="absolute inset-0 flex items-center justify-center"
+            style={{ zIndex: 1, pointerEvents: "none" }}
+          >
             <div className="text-center">
               <div className="text-zinc-700 text-5xl mb-2">▶</div>
               <div className="text-zinc-600 text-xs uppercase tracking-widest">
@@ -234,10 +268,7 @@ export default function DraggableOverlayEditor({
           </div>
         )}
 
-        {/* Transparent capture layer — prevents iframe from eating mouse events */}
-        <div className="absolute inset-0" style={{ zIndex: 10 }} />
-
-        {/* Active overlays */}
+        {/* Active overlays — always on top with high z-index */}
         {activeOverlays.map((overlay) => {
           const isSelected = selected === overlay.id;
           const isActiveAd = overlay.type === "ad" && overlay.id === activeAdId;
@@ -246,12 +277,8 @@ export default function DraggableOverlayEditor({
           return (
             <div
               key={overlay.id}
-              className={`absolute group cursor-grab active:cursor-grabbing border-2 rounded transition-shadow touch-none ${
-                TYPE_COLORS[overlay.type]
-              } ${
-                isSelected
-                  ? "shadow-[0_0_0_2px_white] border-solid"
-                  : "border-dashed hover:border-solid"
+              className={`absolute border-2 rounded ${TYPE_COLORS[overlay.type]} ${
+                isSelected ? "shadow-[0_0_0_2px_white] border-solid" : "border-dashed"
               } ${isActiveAd ? "ring-2 ring-orange-400" : ""}`}
               style={{
                 left: `${Number(overlay.pos_x)}%`,
@@ -260,6 +287,9 @@ export default function DraggableOverlayEditor({
                 height: `${Number(overlay.height)}px`,
                 opacity: Number(overlay.opacity),
                 zIndex: isSelected ? 30 : 20,
+                cursor: "grab",
+                touchAction: "none",
+                userSelect: "none",
               }}
               onMouseDown={(e) => handleDragStart(e, overlay)}
               onTouchStart={(e) => handleDragStart(e, overlay)}
@@ -271,7 +301,8 @@ export default function DraggableOverlayEditor({
               {isVideoFile ? (
                 <video
                   src={overlay.image_url}
-                  className="w-full h-full object-contain pointer-events-none"
+                  className="w-full h-full object-contain"
+                  style={{ pointerEvents: "none" }}
                   muted
                   loop
                   autoPlay
@@ -282,23 +313,33 @@ export default function DraggableOverlayEditor({
                 <img
                   src={overlay.image_url}
                   alt={overlay.type}
-                  className="w-full h-full object-contain pointer-events-none"
+                  className="w-full h-full object-contain"
+                  style={{ pointerEvents: "none" }}
                   draggable={false}
                 />
               )}
 
               {/* Label */}
-              <div className="absolute -top-6 left-0 text-xs bg-zinc-900/95 px-2 py-0.5 rounded text-white whitespace-nowrap pointer-events-none border border-zinc-700">
+              <div
+                className="absolute -top-6 left-0 text-xs bg-zinc-900/95 px-2 py-0.5 rounded text-white whitespace-nowrap border border-zinc-700"
+                style={{ pointerEvents: "none" }}
+              >
                 {TYPE_LABELS[overlay.type]}
                 {isActiveAd ? " 🔴 LIVE" : ""}
               </div>
 
               {/* Resize handle */}
               <div
-                className="absolute bottom-0 right-0 w-5 h-5 bg-white/90 rounded-tl cursor-se-resize flex items-center justify-center text-zinc-900 text-xs font-bold hover:bg-white transition-colors"
-                style={{ zIndex: 31 }}
-                onMouseDown={(e) => handleResizeStart(e, overlay)}
-                onTouchStart={(e) => handleResizeStart(e, overlay)}
+                className="absolute bottom-0 right-0 w-5 h-5 bg-white/90 rounded-tl flex items-center justify-center text-zinc-900 text-xs font-bold hover:bg-white transition-colors"
+                style={{ zIndex: 31, cursor: "se-resize" }}
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+                  handleResizeStart(e, overlay);
+                }}
+                onTouchStart={(e) => {
+                  e.stopPropagation();
+                  handleResizeStart(e, overlay);
+                }}
                 title="Drag to resize"
               >
                 ↘
@@ -308,7 +349,10 @@ export default function DraggableOverlayEditor({
         })}
 
         {activeOverlays.length === 0 && (
-          <div className="absolute inset-0 flex items-end justify-center pb-4 pointer-events-none" style={{ zIndex: 15 }}>
+          <div
+            className="absolute inset-0 flex items-end justify-center pb-4"
+            style={{ zIndex: 15, pointerEvents: "none" }}
+          >
             <p className="text-zinc-500 text-xs bg-black/60 px-3 py-1 rounded-full">
               No active overlays — add one below
             </p>
