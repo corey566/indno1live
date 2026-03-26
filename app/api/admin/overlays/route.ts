@@ -44,7 +44,8 @@ export async function POST(req: NextRequest) {
     );
 
     return NextResponse.json({ overlay: result.rows[0] }, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error("[POST /api/admin/overlays] Error:", err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

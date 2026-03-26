@@ -48,7 +48,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     if (!result.rows[0]) return NextResponse.json({ error: "Overlay not found" }, { status: 404 });
     return NextResponse.json({ overlay: result.rows[0] });
-  } catch {
+  } catch (err) {
+    console.error("[PUT /api/admin/overlays/[id]] Error:", err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

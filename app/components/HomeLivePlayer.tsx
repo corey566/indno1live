@@ -181,7 +181,7 @@ function FallbackEmbed({ newsText }: { newsText?: string }) {
           style={{ background: 'radial-gradient(ellipse at center, #ca8a04, transparent 70%)' }} />
         <div className="relative w-full overflow-hidden rounded-2xl border border-amber-900/30 shadow-2xl aspect-video bg-black">
           <iframe
-            src={`${FALLBACK_URL}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=1`}
+            src={`${FALLBACK_URL}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0`}
             title="Live Stream"
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

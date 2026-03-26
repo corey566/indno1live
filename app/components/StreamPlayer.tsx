@@ -101,7 +101,7 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
 
   const videoId = extractYouTubeId(stream.youtube_url);
   const embedUrl = videoId
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=1`
+    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0`
     : null;
 
   const newsDuration = Math.trunc((newsText || "").length * 0.25) || 20;
