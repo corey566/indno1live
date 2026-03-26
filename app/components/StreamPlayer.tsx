@@ -85,10 +85,7 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
       if (countdownRef.current) clearInterval(countdownRef.current);
       countdownRef.current = setInterval(() => {
         setAdCountdown((prev) => {
-          if (prev === null || prev <= 1) {
-            // Loop: restart countdown
-            return activeAd.ad_duration;
-          }
+          if (prev === null || prev <= 1) return activeAd.ad_duration;
           return prev - 1;
         });
       }, 1000);
@@ -109,10 +106,13 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
 
   const newsDuration = Math.trunc((newsText || "").length * 0.25) || 20;
 
-  if (!mounted) return <div className="aspect-video w-full bg-black rounded-xl animate-pulse" />;
+  if (!mounted) return (
+    <div className="aspect-video w-full rounded-2xl animate-pulse border border-amber-900/20"
+      style={{ background: 'linear-gradient(135deg, #1a0a03, #2a1005)' }} />
+  );
 
   return (
-    <div className="relative w-full overflow-hidden rounded-xl bg-black aspect-video shadow-2xl border border-zinc-800">
+    <div className="relative w-full overflow-hidden rounded-2xl bg-black aspect-video shadow-2xl border border-amber-900/20">
       {/* YouTube iframe */}
       {embedUrl ? (
         <iframe
@@ -124,7 +124,7 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
           className="absolute inset-0 w-full h-full"
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-white/50 text-sm">
+        <div className="absolute inset-0 flex items-center justify-center text-amber-300/30 text-sm">
           Invalid YouTube URL
         </div>
       )}
@@ -163,8 +163,8 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
 
       {/* Live badge */}
       {stream.is_live && !activeAd && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-          <span className="flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase px-3 py-1 rounded-full shadow-lg">
+        <div className="absolute top-3 left-3 z-30 pointer-events-none">
+          <span className="flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase px-2.5 py-1 rounded-full shadow-lg shadow-red-900/50">
             <span className="animate-pulse">●</span> LIVE
           </span>
         </div>
@@ -178,7 +178,7 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.4 }}
             className="absolute inset-0 z-40 flex items-center justify-center bg-black"
             style={{ opacity: activeAd.opacity }}
           >
@@ -201,11 +201,11 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
               />
             )}
             {adCountdown !== null && (
-              <div className="absolute top-4 right-4 bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full">
-                Ad {adCountdown}s
+              <div className="absolute top-4 right-4 bg-black/80 text-white text-xs font-bold px-3 py-1.5 rounded-full border border-white/10">
+                Ad ends in {adCountdown}s
               </div>
             )}
-            <div className="absolute top-4 left-4 flex items-center gap-1 bg-red-600/90 text-white text-xs font-black uppercase px-2 py-1 rounded">
+            <div className="absolute top-4 left-4 flex items-center gap-1 bg-gradient-to-r from-amber-600 to-orange-600 text-white text-xs font-black uppercase px-2.5 py-1 rounded-full shadow-lg">
               <span className="animate-pulse">●</span> AD
             </div>
           </motion.div>
@@ -215,8 +215,9 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
       {/* News ticker */}
       {newsText && !activeAd && (
         <div className="absolute bottom-0 left-0 w-full z-30 pointer-events-none">
-          <div className="flex items-stretch bg-black/80 backdrop-blur-md border-t border-red-600">
-            <div className="bg-red-600 text-white px-4 py-1.5 flex items-center justify-center font-black italic uppercase text-xs tracking-tighter whitespace-nowrap">
+          <div className="flex items-stretch" style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)', borderTop: '1px solid rgba(180,83,9,0.4)' }}>
+            <div className="text-white px-4 py-1.5 flex items-center justify-center font-black italic uppercase text-xs tracking-tighter whitespace-nowrap"
+              style={{ background: 'linear-gradient(to right, #b45309, #c2410c)' }}>
               <span className="animate-pulse mr-2">●</span> LIVE
             </div>
             <div className="flex-1 py-1.5 overflow-hidden whitespace-nowrap flex items-center">
@@ -224,7 +225,7 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
                 initial={{ x: "100%" }}
                 animate={{ x: "-100%" }}
                 transition={{ repeat: Infinity, duration: newsDuration, ease: "linear" }}
-                className="inline-block text-white font-bold text-sm uppercase px-4"
+                className="inline-block text-amber-100 font-bold text-sm uppercase px-4"
               >
                 {newsText} • {newsText}
               </motion.div>

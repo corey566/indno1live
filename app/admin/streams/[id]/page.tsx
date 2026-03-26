@@ -567,6 +567,7 @@ export default function EditStream({
             onPositionChange={handlePositionChange}
             onSizeChange={handleSizeChange}
             activeAdId={stream.active_overlay_id || null}
+            youtubeUrl={stream.youtube_url}
           />
 
           {/* Overlay list */}
