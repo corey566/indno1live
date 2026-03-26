@@ -42,11 +42,12 @@ export default function TrandingGame() {
                 
                 if (response?.data) {
                   setData(response.data);
+                } else {
+                  setData([]);
                 }
   
-              } catch ({err}:any) {
-                if (err.name !== 'AbortError') {
-                  console.error("Fetch error:", err);
+              } catch (err: any) {
+                if (err?.name !== 'AbortError') {
                   setError(true);
                 }
               }

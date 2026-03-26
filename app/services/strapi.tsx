@@ -25,24 +25,23 @@ const TOKEN = process.env.API_TOKEN_SALT;
  * - ADDED: next.revalidate for ISR compatibility
  * - ADDED: safe error handling (returns null instead of crashing)
  */
+const isStrapiConfigured = !!process.env.NEXT_PUBLIC_STRAPI_URL;
+
 export async function strapiFetch(path: string) {
+  if (!isStrapiConfigured) return null;
+
   const cleanPath = path.replace(/^\/+/, "");
   const fullUrl = `${baseUrl}/api/${cleanPath}`;
 
   try {
     const res = await fetch(fullUrl, {
-      // ✅ ISR — allows static build + periodic refresh
-      next: { revalidate: 60 }, // change to 300 / 600 if needed
+      next: { revalidate: 60 },
     });
 
-    if (!res.ok) {
-      console.error(`Strapi error ${res.status}: ${fullUrl}`);
-      return null;
-    }
+    if (!res.ok) return null;
 
     return await res.json();
-  } catch (error) {
-    console.error("Could not fetch from Strapi:", error);
+  } catch {
     return null;
   }
 }

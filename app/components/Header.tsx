@@ -97,7 +97,7 @@ useEffect(() => {
                   title='Most Trusted<br/>Gaming & Betting<br/>Website'
                   width={60} 
                   height={60} 
-                  style={{height:'auto'}}
+                  style={{width:'auto', height:'auto'}}
                   unoptimized 
                   loading="lazy"
                 /></div></Link>
