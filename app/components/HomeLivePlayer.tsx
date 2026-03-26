@@ -162,7 +162,7 @@ export default function HomeLivePlayer({ newsText }: { newsText?: string }) {
   );
 }
 
-const FALLBACK_URL = "https://www.youtube.com/embed/QqB8gshJv7o";
+const FALLBACK_URL = "https://www.youtube-nocookie.com/embed/QqB8gshJv7o";
 
 function FallbackEmbed({ newsText }: { newsText?: string }) {
   const newsDuration = Math.trunc(((newsText || "").length) * 0.25) || 20;
@@ -181,12 +181,11 @@ function FallbackEmbed({ newsText }: { newsText?: string }) {
           style={{ background: 'radial-gradient(ellipse at center, #ca8a04, transparent 70%)' }} />
         <div className="relative w-full overflow-hidden rounded-2xl border border-amber-900/30 shadow-2xl aspect-video bg-black">
           <iframe
-            src={`${FALLBACK_URL}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0`}
+            src={`${FALLBACK_URL}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1`}
             title="Live Stream"
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="absolute inset-0 w-full h-full"
+            style={{ position: 'absolute', top: '-5%', left: '-5%', width: '110%', height: '110%', border: 'none', pointerEvents: 'none' }}
           />
           {newsText && (
             <div className="absolute bottom-0 left-0 w-full z-30 pointer-events-none">

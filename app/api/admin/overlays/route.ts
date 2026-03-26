@@ -26,8 +26,8 @@ export async function POST(req: NextRequest) {
     if (!streamCheck.rows[0]) return NextResponse.json({ error: "Stream not found" }, { status: 404 });
 
     const result = await pool.query(
-      `INSERT INTO overlays (stream_id, type, image_url, pos_x, pos_y, width, height, opacity, ad_duration, display_order)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO overlays (stream_id, type, image_url, pos_x, pos_y, width, height, opacity, ad_duration, display_order, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, TRUE)
        RETURNING *`,
       [
         parseInt(stream_id, 10),

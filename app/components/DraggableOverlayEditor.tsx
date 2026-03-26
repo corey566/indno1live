@@ -84,7 +84,7 @@ export default function DraggableOverlayEditor({
 
   const videoId = extractYouTubeId(youtubeUrl || "");
   const embedUrl = videoId
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0`
+    ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1`
     : null;
 
   const getClient = (e: MouseEvent | TouchEvent) => {
@@ -244,15 +244,14 @@ export default function DraggableOverlayEditor({
         }}
         onClick={() => setSelected(null)}
       >
-        {/* YouTube iframe — pointer-events:none so it never eats drag events */}
+        {/* YouTube iframe — oversized 110% so YouTube branding at edges is clipped; pointer-events:none so drag works */}
         {embedUrl && showStream ? (
           <iframe
             src={embedUrl}
             title="Stream Preview"
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            className="absolute inset-0 w-full h-full"
-            style={{ pointerEvents: "none", zIndex: 1 }}
+            style={{ position: 'absolute', top: '-5%', left: '-5%', width: '110%', height: '110%', border: 'none', pointerEvents: "none", zIndex: 1 }}
           />
         ) : (
           <div

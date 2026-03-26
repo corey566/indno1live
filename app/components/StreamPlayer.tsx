@@ -48,7 +48,7 @@ function isVideo(url: string) {
   return /\.(mp4|webm)(\?|$)/i.test(url);
 }
 
-export default function StreamPlayer({ stream: initialStream, overlays: initialOverlays, newsText, pollInterval = 4000 }: StreamPlayerProps) {
+export default function StreamPlayer({ stream: initialStream, overlays: initialOverlays, newsText, pollInterval = 2000 }: StreamPlayerProps) {
   const [mounted, setMounted] = useState(false);
   const [stream, setStream] = useState(initialStream);
   const [overlays, setOverlays] = useState(initialOverlays);
@@ -101,7 +101,7 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
 
   const videoId = extractYouTubeId(stream.youtube_url);
   const embedUrl = videoId
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0`
+    ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1`
     : null;
 
   const newsDuration = Math.trunc((newsText || "").length * 0.25) || 20;
@@ -113,15 +113,14 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-black aspect-video shadow-2xl border border-amber-900/20">
-      {/* YouTube iframe */}
+      {/* YouTube iframe — oversized by 10% and centered so YouTube branding at edges is clipped out */}
       {embedUrl ? (
         <iframe
           src={embedUrl}
           title={stream.title}
           frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          className="absolute inset-0 w-full h-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          style={{ position: 'absolute', top: '-5%', left: '-5%', width: '110%', height: '110%', border: 'none', pointerEvents: 'none' }}
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center text-amber-300/30 text-sm">
