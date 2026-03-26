@@ -1,180 +1,133 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 
 const sportsCategories = [
   { id: 'cricket', label: 'Cricket', icon: '🏏' },
   { id: 'football', label: 'Football', icon: '⚽' },
-  { id: 'rugby', label: 'Rugby', icon: '🏉' },
-  { id: 'Tennis', label: 'Tennis', icon: '🎾' }, // Fixed icon
+  { id: 'basketball', label: 'Basketball', icon: '🏀' },
 ];
 
-const liveRacing: any = {
-  cricket: [
-    { team1: 'veniam cricket', team2: 'veniam dolore', score1: '7-8', score2: '7-8', time: '70:50' },
-    { team1: 'veniam cricket', team2: 'cricket dolore', score1: '7-8', score2: '7-8', time: '70:50' },
-  ],
-  football: [
-    { team1: 'veniam dolore', team2: 'football dolore', score1: '7-8', score2: '7-8', time: '70:50' },
-  ],
-  rugby: [
-    { team1: 'rugby dolore', team2: 'veniam dolore', score1: '7-8', score2: '7-8', time: '70:50' },
-  ],
-  Tennis: [
-    { team1: 'basketball dolore', team2: 'veniam dolore', score1: '7-8', score2: '7-8', time: '70:50' },
-  ],
-};
+interface LiveStream {
+  id: number;
+  title: string;
+  sport_type: string;
+  youtube_url: string;
+  team1?: string;
+  team2?: string;
+  scheduled_at?: string;
+  is_live: boolean;
+}
 
 export default function SportsTabs() {
   const [activeTab, setActiveTab] = useState('cricket');
-  const [liveData, setLiveData] = useState<any>(null);
+  const [streams, setStreams] = useState<Record<string, LiveStream[]>>({});
   const [isLoading, setIsLoading] = useState(true);
 
-  // Use useEffect to fetch API data
   useEffect(() => {
-    const fetchSportsData = async () => {
+    async function fetchAll() {
       setIsLoading(true);
       try {
-        let url = "";
-        if (activeTab === "cricket") url = "https://apiv2.allsportsapi.com/football/?met=Leagues&APIkey=f462601f7ac94df2e15eaa5cb79821cff30d1dd8fc7ac3cd9d35e1b3a7dedf77";
-        else if (activeTab === "football") url = "https://apiv2.allsportsapi.com/football/?met=Leagues&APIkey=f462601f7ac94df2e15eaa5cb79821cff30d1dd8fc7ac3cd9d35e1b3a7dedf77";
-        else if (activeTab === "rugby") url = "https://apiv2.allsportsapi.com/football/?met=Leagues&APIkey=f462601f7ac94df2e15eaa5cb79821cff30d1dd8fc7ac3cd9d35e1b3a7dedf77";
-        else if (activeTab === "Tennis") url = "https://apiv2.allsportsapi.com/football/?met=Leagues&APIkey=f462601f7ac94df2e15eaa5cb79821cff30d1dd8fc7ac3cd9d35e1b3a7dedf77";
-        else url = "https://apiv2.allsportsapi.com/football/?met=Leagues&APIkey=f462601f7ac94df2e15eaa5cb79821cff30d1dd8fc7ac3cd9d35e1b3a7dedf77";
-
-        const response = await fetch(url);
-        const result = await response.json();
-        //console.log(result.result)
-        let formattedData = [];
-
-        if (activeTab === "cricket" && result) {
-            
-            // CricAPI structure
-              formattedData = result.result.map((match: any) => ({                
-                team1: match.country_name,
-                team2: match.league_name,
-                score1: match.league_key,
-                score2: match.country_key,
-                time: match.stage_name || 'Live'
-            }));
-            setIsLoading(false);
-
-        } else if (activeTab === "football" && result) {
-
-            // AllSportsAPI structure
-            formattedData = result.result.map((match: any) => ({                
-                team1: match.country_name,
-                team2: match.league_name,
-                score1: match.league_key,
-                score2: match.country_key,
-                time: match.stage_name || 'Live'
-            }));
-
-            setIsLoading(false);
-
-        } else if (activeTab === "rugby" && result) {
-
-            // AllSportsAPI structure
-            formattedData = result.result.map((match: any) => ({                
-                team1: match.country_name,
-                team2: match.league_name,
-                score1: match.league_key,
-                score2: match.country_key,
-                time: match.stage_name || 'Live'
-            }));
-            setIsLoading(false);
-
-         } else if (activeTab === "Tennis" && result) {
-
-            // AllSportsAPI structure
-            formattedData = result.result.map((match: any) => ({                
-                team1: match.country_name,
-                team2: match.league_name,
-                score1: match.league_key,
-                score2: match.country_key,
-                time: match.stage_name || 'Live'
-            }));
-
-            setIsLoading(false);
-
-        }
-      
-         setLiveData(formattedData);
-
-      } catch (error) {
-        console.error("Fetch error:", error);
+        const results = await Promise.all(
+          sportsCategories.map((s) =>
+            fetch(`/api/streams?sport=${s.id}`)
+              .then((r) => r.json())
+              .then((d) => ({ sport: s.id, streams: d.streams || [] }))
+              .catch(() => ({ sport: s.id, streams: [] }))
+          )
+        );
+        const map: Record<string, LiveStream[]> = {};
+        results.forEach(({ sport, streams }) => { map[sport] = streams; });
+        setStreams(map);
       } finally {
-        //setIsLoading(false);
+        setIsLoading(false);
       }
-    };
-    fetchSportsData();
-  }, [activeTab]);
+    }
+    fetchAll();
+  }, []);
 
-  // Use the dummy data from liveRacing based on the active tab
-  const displayData = liveRacing[activeTab] || [];
+  const currentStreams = streams[activeTab] || [];
 
   return (
-    <div className="w-full bg-[#261007] p-4 rounded-xl border border-[#eab308] text-[#ffb800]">
-      {/* Tab Header Area */}
-      <div className="flex items-center gap-2 mb-6 border-b border-[#eab308] pb-2 overflow-x-auto no-scrollbar">
-        {sportsCategories.map((sport) => (
-          <button
-            key={sport.id}
-            onClick={() => setActiveTab(sport.id)}
-            className={`p-5 rounded-t-lg transition-all duration-200 flex items-center gap-2 whitespace-nowrap font-bold  ${
+    <div className="live-section w-full">
+      {/* Tabs */}
+      <div className="flex gap-2 mb-4 border-b border-zinc-800 pb-3">
+        {sportsCategories.map((sport) => {
+          const count = (streams[sport.id] || []).filter((s) => s.is_live).length;
+          return (
+            <button
+              key={sport.id}
+              onClick={() => setActiveTab(sport.id)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold uppercase tracking-wide transition-colors ${
                 activeTab === sport.id
-                  ? 'bg-[#ffb800] text-black shadow-[0_-2px_10px_rgba(255,184,0,0.3)]'
-                  : 'text-[#8c6b3d] hover:text-[#ffb800]'
-              }` }
-
-                style={{ padding: '20px' }}
-          >
-            <span>{sport.icon}</span>
-            {sport.label}
-          </button>
-        ))}
+                  ? 'bg-red-600 text-white'
+                  : 'bg-zinc-800 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <span>{sport.icon}</span>
+              {sport.label}
+              {count > 0 && (
+                <span className="bg-red-500/30 text-red-400 text-xs px-1.5 py-0.5 rounded-full">{count}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Dynamic Content Area: Mapping displayData instead of categories */}
-     <div className="live-grid flex justify-between items-center mb-4 p-10">
-        {/* Show loading spinner if data is fetching */}
-        {/* console.log(liveData) */}
-  {isLoading ? (
-    <div className="col-span-full text-center text-[#ffb800] animate-pulse p-50" style={{ padding: '150px' }}>
-       {activeTab} Loading Live Scores...
-    </div>
-) : (
-
-    
-    liveData?.map((game: any, index: number) => (
-          <div key={index} className="live-card " >
-                    <div className="live-header">
-                      <span className="live-tag">🏇  {activeTab}</span>
-                      <span className="live-badge">⚫ Live</span>
-                    </div>
-                    <div>
+      {/* Content */}
+      {isLoading ? (
+        <div className="text-center text-[#ffb800] animate-pulse py-12">
+          Loading {activeTab} streams...
+        </div>
+      ) : currentStreams.length === 0 ? (
+        <div className="text-center text-zinc-600 py-10 border-2 border-dashed border-zinc-800 rounded-xl">
+          <div className="text-3xl mb-2">{sportsCategories.find((s) => s.id === activeTab)?.icon}</div>
+          <p className="text-sm">No {activeTab} streams scheduled</p>
+        </div>
+      ) : (
+        <div className="live-grid">
+          {currentStreams.map((stream) => (
+            <Link key={stream.id} href={`/watch/${stream.id}`} className="live-card block hover:border-red-600 transition-colors cursor-pointer">
+              <div className="live-header">
+                <span className="live-tag">
+                  {sportsCategories.find((s) => s.id === stream.sport_type)?.icon} {stream.sport_type}
+                </span>
+                <span className={`live-badge flex items-center gap-1 ${stream.is_live ? 'text-red-400' : 'text-zinc-500'}`}>
+                  {stream.is_live ? <><span className="animate-pulse text-red-500">●</span> Live</> : '○ Scheduled'}
+                </span>
+              </div>
+              <div className="mt-2">
+                <p className="text-white font-bold text-sm truncate">{stream.title}</p>
+                {(stream.team1 || stream.team2) && (
+                  <div className="mt-2 space-y-1">
+                    {stream.team1 && (
                       <div className="team-row">
                         <div className="team-info">
-                          <div className="team-icon" style={{ background: 'white' }}></div>
-                          <span className="team-name">{game.team1}</span>
+                          <div className="team-icon" style={{ background: 'white' }} />
+                          <span className="team-name">{stream.team1}</span>
                         </div>
-                        <span className="team-score">{game.score1}</span>
                       </div>
+                    )}
+                    {stream.team2 && (
                       <div className="team-row">
                         <div className="team-info">
-                          <div className="team-icon" style={{ background: '#dc2626' }}></div>
-                          <span className="team-name">{game.team2}</span>
+                          <div className="team-icon" style={{ background: '#dc2626' }} />
+                          <span className="team-name">{stream.team2}</span>
                         </div>
-                        <span className="team-score">{game.score2}</span>
                       </div>
-                      <div className="match-time">{game.time}</div>
-                    </div>
+                    )}
                   </div>
-     ))
-  )}
-      </div>
-    
+                )}
+                {stream.scheduled_at && !stream.is_live && (
+                  <div className="match-time text-xs text-zinc-500 mt-1">
+                    {new Date(stream.scheduled_at).toLocaleString()}
+                  </div>
+                )}
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
-
-  
 }

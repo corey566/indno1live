@@ -12,10 +12,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (isNaN(overlayId)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
 
     const body = await req.json();
-    const { image_url, position, width, height, opacity, ad_duration, is_active, display_order } = body;
+    const { image_url, pos_x, pos_y, width, height, opacity, ad_duration, is_active, display_order } = body;
 
     if (image_url) {
-      try { new URL(image_url); } catch {
+      try { new URL(image_url, "http://localhost"); } catch {
         return NextResponse.json({ error: "Invalid image URL" }, { status: 400 });
       }
     }
@@ -23,17 +23,19 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const result = await pool.query(
       `UPDATE overlays SET
         image_url = COALESCE($1, image_url),
-        position = COALESCE($2, position),
-        width = COALESCE($3, width),
-        height = COALESCE($4, height),
-        opacity = COALESCE($5, opacity),
-        ad_duration = COALESCE($6, ad_duration),
-        is_active = COALESCE($7, is_active),
-        display_order = COALESCE($8, display_order)
-       WHERE id = $9 RETURNING *`,
+        pos_x = COALESCE($2, pos_x),
+        pos_y = COALESCE($3, pos_y),
+        width = COALESCE($4, width),
+        height = COALESCE($5, height),
+        opacity = COALESCE($6, opacity),
+        ad_duration = COALESCE($7, ad_duration),
+        is_active = COALESCE($8, is_active),
+        display_order = COALESCE($9, display_order)
+       WHERE id = $10 RETURNING *`,
       [
         image_url?.trim() || null,
-        position || null,
+        pos_x !== undefined ? Math.min(Math.max(parseFloat(pos_x), 0), 90) : null,
+        pos_y !== undefined ? Math.min(Math.max(parseFloat(pos_y), 0), 90) : null,
         width ? Math.min(Math.max(parseInt(width), 20), 800) : null,
         height ? Math.min(Math.max(parseInt(height), 10), 600) : null,
         opacity !== undefined ? Math.min(Math.max(parseFloat(opacity), 0), 1) : null,

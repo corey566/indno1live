@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
 
     let query = `
       SELECT id, title, sport_type, youtube_url, team1, team2,
-             scheduled_at, is_live, created_at
+             scheduled_at, is_live, ad_active, active_overlay_id, created_at
       FROM streams
       WHERE is_active = TRUE
     `;

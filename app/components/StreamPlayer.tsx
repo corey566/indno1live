@@ -6,7 +6,8 @@ interface Overlay {
   id: number;
   type: "logo" | "ad" | "banner";
   image_url: string;
-  position: "top-left" | "top-right" | "bottom-left" | "bottom-right" | "center";
+  pos_x: number;
+  pos_y: number;
   width: number;
   height: number;
   opacity: number;
@@ -22,21 +23,16 @@ interface Stream {
   team1?: string;
   team2?: string;
   is_live: boolean;
+  ad_active: boolean;
+  active_overlay_id?: number | null;
 }
 
 interface StreamPlayerProps {
   stream: Stream;
   overlays: Overlay[];
   newsText?: string;
+  pollInterval?: number;
 }
-
-const POSITION_CLASSES: Record<string, string> = {
-  "top-left": "top-3 left-3",
-  "top-right": "top-3 right-3",
-  "bottom-left": "bottom-12 left-3",
-  "bottom-right": "bottom-12 right-3",
-  center: "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
-};
 
 function extractYouTubeId(url: string): string | null {
   try {
@@ -48,37 +44,63 @@ function extractYouTubeId(url: string): string | null {
   }
 }
 
-export default function StreamPlayer({ stream, overlays, newsText }: StreamPlayerProps) {
+function isVideo(url: string) {
+  return /\.(mp4|webm)(\?|$)/i.test(url);
+}
+
+export default function StreamPlayer({ stream: initialStream, overlays: initialOverlays, newsText, pollInterval = 4000 }: StreamPlayerProps) {
   const [mounted, setMounted] = useState(false);
-  const [adIndex, setAdIndex] = useState(-1);
-  const [adVisible, setAdVisible] = useState(false);
-  const adTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [stream, setStream] = useState(initialStream);
+  const [overlays, setOverlays] = useState(initialOverlays);
+  const [adCountdown, setAdCountdown] = useState<number | null>(null);
+  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const ads = useMemo(() => overlays.filter((o) => o.type === "ad"), [overlays]);
-  const logos = useMemo(() => overlays.filter((o) => o.type === "logo"), [overlays]);
-  const banners = useMemo(() => overlays.filter((o) => o.type === "banner"), [overlays]);
+  useEffect(() => { setMounted(true); }, []);
 
-  const scheduleNextAd = useCallback(() => {
-    if (ads.length === 0) return;
-    const delay = 5 * 60 * 1000;
-    adTimerRef.current = setTimeout(() => {
-      setAdIndex((i) => (i + 1) % ads.length);
-      setAdVisible(true);
-    }, delay);
-  }, [ads]);
+  // Poll for live ad state changes
+  useEffect(() => {
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/streams/${stream.id}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        setStream(data.stream);
+        setOverlays(data.overlays);
+      } catch {}
+    };
+
+    const interval = setInterval(poll, pollInterval);
+    return () => clearInterval(interval);
+  }, [stream.id, pollInterval]);
+
+  // Manage ad countdown
+  const activeAd = useMemo(() => {
+    if (!stream.ad_active || !stream.active_overlay_id) return null;
+    return overlays.find((o) => o.id === stream.active_overlay_id && o.type === "ad") || null;
+  }, [stream.ad_active, stream.active_overlay_id, overlays]);
 
   useEffect(() => {
-    setMounted(true);
-    scheduleNextAd();
-    return () => {
-      if (adTimerRef.current) clearTimeout(adTimerRef.current);
-    };
-  }, [scheduleNextAd]);
+    if (activeAd) {
+      setAdCountdown(activeAd.ad_duration);
+      if (countdownRef.current) clearInterval(countdownRef.current);
+      countdownRef.current = setInterval(() => {
+        setAdCountdown((prev) => {
+          if (prev === null || prev <= 1) {
+            // Loop: restart countdown
+            return activeAd.ad_duration;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      setAdCountdown(null);
+      if (countdownRef.current) clearInterval(countdownRef.current);
+    }
+    return () => { if (countdownRef.current) clearInterval(countdownRef.current); };
+  }, [activeAd]);
 
-  const handleAdDone = useCallback(() => {
-    setAdVisible(false);
-    scheduleNextAd();
-  }, [scheduleNextAd]);
+  const logos = useMemo(() => overlays.filter((o) => o.type === "logo" && o.id !== stream.active_overlay_id), [overlays, stream.active_overlay_id]);
+  const banners = useMemo(() => overlays.filter((o) => o.type === "banner"), [overlays]);
 
   const videoId = extractYouTubeId(stream.youtube_url);
   const embedUrl = videoId
@@ -88,8 +110,6 @@ export default function StreamPlayer({ stream, overlays, newsText }: StreamPlaye
   const newsDuration = Math.trunc((newsText || "").length * 0.25) || 20;
 
   if (!mounted) return <div className="aspect-video w-full bg-black rounded-xl animate-pulse" />;
-
-  const currentAd = ads[adIndex];
 
   return (
     <div className="relative w-full overflow-hidden rounded-xl bg-black aspect-video shadow-2xl border border-zinc-800">
@@ -113,16 +133,15 @@ export default function StreamPlayer({ stream, overlays, newsText }: StreamPlaye
       {logos.map((logo) => (
         <div
           key={logo.id}
-          className={`absolute z-20 pointer-events-none ${POSITION_CLASSES[logo.position] || "top-3 left-3"}`}
-          style={{ opacity: logo.opacity }}
+          className="absolute z-20 pointer-events-none"
+          style={{ left: `${logo.pos_x}%`, top: `${logo.pos_y}%`, opacity: logo.opacity }}
         >
-          <img
-            src={logo.image_url}
-            alt="Logo"
-            width={logo.width}
-            height={logo.height}
-            style={{ width: logo.width, height: logo.height, objectFit: "contain" }}
-          />
+          {isVideo(logo.image_url) ? (
+            <video src={logo.image_url} width={logo.width} height={logo.height} autoPlay muted loop
+              style={{ width: logo.width, height: logo.height, objectFit: "contain" }} />
+          ) : (
+            <img src={logo.image_url} alt="Logo" style={{ width: logo.width, height: logo.height, objectFit: "contain" }} />
+          )}
         </div>
       ))}
 
@@ -130,21 +149,20 @@ export default function StreamPlayer({ stream, overlays, newsText }: StreamPlaye
       {banners.map((banner) => (
         <div
           key={banner.id}
-          className={`absolute z-20 pointer-events-none ${POSITION_CLASSES[banner.position] || "bottom-12 left-3"}`}
-          style={{ opacity: banner.opacity }}
+          className="absolute z-20 pointer-events-none"
+          style={{ left: `${banner.pos_x}%`, top: `${banner.pos_y}%`, opacity: banner.opacity }}
         >
-          <img
-            src={banner.image_url}
-            alt="Banner"
-            width={banner.width}
-            height={banner.height}
-            style={{ width: banner.width, height: banner.height, objectFit: "contain" }}
-          />
+          {isVideo(banner.image_url) ? (
+            <video src={banner.image_url} width={banner.width} height={banner.height} autoPlay muted loop
+              style={{ width: banner.width, height: banner.height, objectFit: "contain" }} />
+          ) : (
+            <img src={banner.image_url} alt="Banner" style={{ width: banner.width, height: banner.height, objectFit: "contain" }} />
+          )}
         </div>
       ))}
 
       {/* Live badge */}
-      {stream.is_live && (
+      {stream.is_live && !activeAd && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
           <span className="flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase px-3 py-1 rounded-full shadow-lg">
             <span className="animate-pulse">●</span> LIVE
@@ -154,27 +172,48 @@ export default function StreamPlayer({ stream, overlays, newsText }: StreamPlaye
 
       {/* Full-screen Ad overlay */}
       <AnimatePresence>
-        {adVisible && currentAd && (
+        {activeAd && (
           <motion.div
-            key={`ad-${currentAd.id}`}
+            key={`ad-${activeAd.id}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.3 }}
             className="absolute inset-0 z-40 flex items-center justify-center bg-black"
+            style={{ opacity: activeAd.opacity }}
           >
-            <img
-              src={currentAd.image_url}
-              alt="Advertisement"
-              className="max-w-full max-h-full object-contain"
-            />
-            <AdCountdown duration={currentAd.ad_duration} onDone={handleAdDone} />
+            {isVideo(activeAd.image_url) ? (
+              <video
+                src={activeAd.image_url}
+                style={{ width: activeAd.width || "100%", height: activeAd.height || "100%", objectFit: "contain" }}
+                autoPlay muted loop
+              />
+            ) : (
+              <img
+                src={activeAd.image_url}
+                alt="Advertisement"
+                style={{
+                  width: activeAd.width < 200 ? "100%" : activeAd.width,
+                  maxWidth: "100%",
+                  maxHeight: "100%",
+                  objectFit: "contain"
+                }}
+              />
+            )}
+            {adCountdown !== null && (
+              <div className="absolute top-4 right-4 bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+                Ad {adCountdown}s
+              </div>
+            )}
+            <div className="absolute top-4 left-4 flex items-center gap-1 bg-red-600/90 text-white text-xs font-black uppercase px-2 py-1 rounded">
+              <span className="animate-pulse">●</span> AD
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* News ticker */}
-      {newsText && (
+      {newsText && !activeAd && (
         <div className="absolute bottom-0 left-0 w-full z-30 pointer-events-none">
           <div className="flex items-stretch bg-black/80 backdrop-blur-md border-t border-red-600">
             <div className="bg-red-600 text-white px-4 py-1.5 flex items-center justify-center font-black italic uppercase text-xs tracking-tighter whitespace-nowrap">
@@ -193,22 +232,6 @@ export default function StreamPlayer({ stream, overlays, newsText }: StreamPlaye
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function AdCountdown({ duration, onDone }: { duration: number; onDone: () => void }) {
-  const [remaining, setRemaining] = useState(duration);
-
-  useEffect(() => {
-    if (remaining <= 0) { onDone(); return; }
-    const t = setTimeout(() => setRemaining((r) => r - 1), 1000);
-    return () => clearTimeout(t);
-  }, [remaining, onDone]);
-
-  return (
-    <div className="absolute top-4 right-4 bg-black/70 text-white text-xs font-bold px-3 py-1.5 rounded-full">
-      Ad ends in {remaining}s
     </div>
   );
 }
