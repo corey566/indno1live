@@ -84,25 +84,33 @@ export default function EditStream({
   async function loadData() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/streams/${id}`);
-      if (!res.ok) {
+      const [streamRes, overlaysRes] = await Promise.all([
+        fetch(`/api/streams/${id}`),
+        fetch(`/api/admin/streams/${id}/overlays`),
+      ]);
+      if (!streamRes.ok) {
         router.push("/admin");
         return;
       }
-      const data = await res.json();
-      setStream(data.stream);
-      setOverlays(
-        (data.overlays || []).map((o: any) => ({
-          ...o,
-          pos_x: Number(o.pos_x),
-          pos_y: Number(o.pos_y),
-          width: Number(o.width),
-          height: Number(o.height),
-          opacity: Number(o.opacity),
-          ad_duration: Number(o.ad_duration),
-          display_order: Number(o.display_order),
-        })),
-      );
+      const streamData = await streamRes.json();
+      setStream(streamData.stream);
+
+      if (overlaysRes.ok) {
+        const overlaysData = await overlaysRes.json();
+        setOverlays(
+          (overlaysData.overlays || []).map((o: any) => ({
+            ...o,
+            pos_x: Number(o.pos_x),
+            pos_y: Number(o.pos_y),
+            width: Number(o.width),
+            height: Number(o.height),
+            opacity: Number(o.opacity),
+            ad_duration: Number(o.ad_duration),
+            display_order: Number(o.display_order),
+            is_active: Boolean(o.is_active),
+          })),
+        );
+      }
     } catch {
       setError("Failed to load stream");
     } finally {
@@ -576,53 +584,73 @@ export default function EditStream({
               {overlays.map((o) => (
                 <div
                   key={o.id}
-                  className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${o.is_active ? "border-zinc-700 bg-zinc-800/50" : "border-zinc-800 opacity-40"}`}
+                  className={`rounded-lg border transition-colors ${o.is_active ? "border-zinc-700 bg-zinc-800/50" : "border-zinc-800 bg-zinc-900/30"}`}
                 >
-                  <div className="w-12 h-8 bg-zinc-700 rounded overflow-hidden shrink-0">
-                    {o.image_url.match(/\.(mp4|webm)/i) ? (
-                      <video
-                        src={o.image_url}
-                        className="w-full h-full object-cover"
-                        muted
-                      />
-                    ) : (
-                      <img
-                        src={o.image_url}
-                        alt=""
-                        className="w-full h-full object-contain"
-                      />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs font-black uppercase px-2 py-0.5 rounded ${o.type === "ad" ? "bg-orange-600/20 text-orange-400" : o.type === "logo" ? "bg-blue-600/20 text-blue-400" : "bg-purple-600/20 text-purple-400"}`}
-                      >
-                        {o.type}
-                      </span>
-                      <span className="text-xs text-zinc-500">
-                        {formatNumber(o.pos_x)}%, {formatNumber(o.pos_y)}%
-                      </span>
-                      <span className="text-xs text-zinc-600">
-                        {o.width}×{o.height}px
-                      </span>
+                  <div className="flex items-center gap-3 p-3">
+                    <div className={`w-12 h-8 bg-zinc-700 rounded overflow-hidden shrink-0 ${!o.is_active ? "opacity-40" : ""}`}>
+                      {o.image_url.match(/\.(mp4|webm)/i) ? (
+                        <video src={o.image_url} className="w-full h-full object-cover" muted />
+                      ) : (
+                        <img src={o.image_url} alt="" className="w-full h-full object-contain" />
+                      )}
                     </div>
-                    <div className="text-xs text-zinc-600 truncate mt-0.5">
-                      {o.image_url.split("/").pop()}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-xs font-black uppercase px-2 py-0.5 rounded ${o.type === "ad" ? "bg-orange-600/20 text-orange-400" : o.type === "logo" ? "bg-blue-600/20 text-blue-400" : "bg-purple-600/20 text-purple-400"}`}>
+                          {o.type}
+                        </span>
+                        {!o.is_active && (
+                          <span className="text-xs text-zinc-600 uppercase font-bold">hidden</span>
+                        )}
+                        <span className="text-xs text-zinc-500">
+                          {formatNumber(o.pos_x)}%, {formatNumber(o.pos_y)}%
+                        </span>
+                        <span className="text-xs text-zinc-600">
+                          {o.width}×{o.height}px
+                        </span>
+                      </div>
+                      <div className="text-xs text-zinc-600 truncate mt-0.5">
+                        {o.image_url.split("/").pop()}
+                      </div>
                     </div>
+                    <button
+                      onClick={() => toggleOverlayActive(o)}
+                      className={`shrink-0 text-xs px-2 py-1 rounded border transition-colors font-bold ${o.is_active ? "border-zinc-600 text-zinc-400 hover:border-red-600 hover:text-red-400" : "border-green-700 text-green-500 hover:border-green-500"}`}
+                    >
+                      {o.is_active ? "Hide" : "Show"}
+                    </button>
+                    <button
+                      onClick={() => deleteOverlay(o.id)}
+                      className="shrink-0 text-xs px-2 py-1 rounded border border-zinc-800 text-zinc-600 hover:border-red-900 hover:text-red-500 transition-colors"
+                    >
+                      Del
+                    </button>
                   </div>
-                  <button
-                    onClick={() => toggleOverlayActive(o)}
-                    className={`text-xs px-2 py-1 rounded border transition-colors ${o.is_active ? "border-zinc-600 text-zinc-400 hover:border-red-600 hover:text-red-400" : "border-green-800 text-green-600"}`}
-                  >
-                    {o.is_active ? "Hide" : "Show"}
-                  </button>
-                  <button
-                    onClick={() => deleteOverlay(o.id)}
-                    className="text-xs px-2 py-1 rounded border border-zinc-800 text-zinc-600 hover:border-red-900 hover:text-red-500 transition-colors"
-                  >
-                    Del
-                  </button>
+                  {/* Opacity slider */}
+                  <div className="px-3 pb-3 flex items-center gap-3">
+                    <span className="text-xs text-zinc-600 w-14 shrink-0">Opacity</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={o.opacity}
+                      onChange={(e) => {
+                        const newOpacity = parseFloat(e.target.value);
+                        setOverlays((prev) => prev.map((ov) => ov.id === o.id ? { ...ov, opacity: newOpacity } : ov));
+                        if (positionSaveTimers.current[o.id]) clearTimeout(positionSaveTimers.current[o.id]);
+                        positionSaveTimers.current[o.id] = setTimeout(() => {
+                          fetch(`/api/admin/overlays/${o.id}`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ opacity: newOpacity }),
+                          });
+                        }, 300);
+                      }}
+                      className="flex-1 h-1.5 accent-orange-500"
+                    />
+                    <span className="text-xs text-zinc-400 w-8 text-right">{Math.round(o.opacity * 100)}%</span>
+                  </div>
                 </div>
               ))}
             </div>

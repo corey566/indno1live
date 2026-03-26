@@ -96,8 +96,11 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
     return () => { if (countdownRef.current) clearInterval(countdownRef.current); };
   }, [activeAd]);
 
-  const logos = useMemo(() => overlays.filter((o) => o.type === "logo" && o.id !== stream.active_overlay_id), [overlays, stream.active_overlay_id]);
-  const banners = useMemo(() => overlays.filter((o) => o.type === "banner"), [overlays]);
+  // All active overlays shown as positioned elements, EXCEPT the one running as fullscreen ad takeover
+  const positionedOverlays = useMemo(() =>
+    overlays.filter((o) => !(stream.ad_active && o.id === stream.active_overlay_id)),
+    [overlays, stream.ad_active, stream.active_overlay_id]
+  );
 
   const videoId = extractYouTubeId(stream.youtube_url);
   const embedUrl = videoId
@@ -128,34 +131,19 @@ export default function StreamPlayer({ stream: initialStream, overlays: initialO
         </div>
       )}
 
-      {/* Logo overlays */}
-      {logos.map((logo) => (
+      {/* All positioned overlays: logos, banners, and non-active-ad ads */}
+      {positionedOverlays.map((o) => (
         <div
-          key={logo.id}
+          key={o.id}
           className="absolute z-20 pointer-events-none"
-          style={{ left: `${logo.pos_x}%`, top: `${logo.pos_y}%`, opacity: logo.opacity }}
+          style={{ left: `${o.pos_x}%`, top: `${o.pos_y}%`, opacity: o.opacity }}
         >
-          {isVideo(logo.image_url) ? (
-            <video src={logo.image_url} width={logo.width} height={logo.height} autoPlay muted loop
-              style={{ width: logo.width, height: logo.height, objectFit: "contain" }} />
+          {isVideo(o.image_url) ? (
+            <video src={o.image_url} autoPlay muted loop playsInline
+              style={{ width: o.width, height: o.height, objectFit: "contain", display: "block" }} />
           ) : (
-            <img src={logo.image_url} alt="Logo" style={{ width: logo.width, height: logo.height, objectFit: "contain" }} />
-          )}
-        </div>
-      ))}
-
-      {/* Banner overlays */}
-      {banners.map((banner) => (
-        <div
-          key={banner.id}
-          className="absolute z-20 pointer-events-none"
-          style={{ left: `${banner.pos_x}%`, top: `${banner.pos_y}%`, opacity: banner.opacity }}
-        >
-          {isVideo(banner.image_url) ? (
-            <video src={banner.image_url} width={banner.width} height={banner.height} autoPlay muted loop
-              style={{ width: banner.width, height: banner.height, objectFit: "contain" }} />
-          ) : (
-            <img src={banner.image_url} alt="Banner" style={{ width: banner.width, height: banner.height, objectFit: "contain" }} />
+            <img src={o.image_url} alt={o.type}
+              style={{ width: o.width, height: o.height, objectFit: "contain", display: "block" }} />
           )}
         </div>
       ))}

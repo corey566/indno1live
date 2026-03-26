@@ -11,7 +11,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const overlayId = parseInt(id, 10);
     if (isNaN(overlayId)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { image_url, pos_x, pos_y, width, height, opacity, ad_duration, is_active, display_order } = body;
 
     if (image_url) {
@@ -34,10 +34,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
        WHERE id = $10 RETURNING *`,
       [
         image_url?.trim() || null,
-        pos_x !== undefined ? Math.min(Math.max(parseFloat(pos_x), 0), 90) : null,
-        pos_y !== undefined ? Math.min(Math.max(parseFloat(pos_y), 0), 90) : null,
-        width ? Math.min(Math.max(parseInt(width), 20), 800) : null,
-        height ? Math.min(Math.max(parseInt(height), 10), 600) : null,
+        pos_x !== undefined ? parseFloat(pos_x) : null,
+        pos_y !== undefined ? parseFloat(pos_y) : null,
+        width ? Math.max(parseInt(width), 10) : null,
+        height ? Math.max(parseInt(height), 10) : null,
         opacity !== undefined ? Math.min(Math.max(parseFloat(opacity), 0), 1) : null,
         ad_duration ? Math.min(Math.max(parseInt(ad_duration), 1), 300) : null,
         is_active !== undefined ? !!is_active : null,

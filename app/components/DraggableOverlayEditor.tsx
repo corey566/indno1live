@@ -169,11 +169,9 @@ export default function DraggableOverlayEditor({
         const dxPct = (dx / drag.containerW) * 100;
         const dyPct = (dy / drag.containerH) * 100;
 
-        const maxX = Math.max(0, 100 - (drag.overlayW / drag.containerW) * 100);
-        const maxY = Math.max(0, 100 - (drag.overlayH / drag.containerH) * 100);
-
-        const newX = Math.min(Math.max(drag.origPx + dxPct, 0), maxX);
-        const newY = Math.min(Math.max(drag.origPy + dyPct, 0), maxY);
+        // Allow going outside frame (negative or >100%) so overlays can bleed off edges
+        const newX = Math.min(Math.max(drag.origPx + dxPct, -80), 180);
+        const newY = Math.min(Math.max(drag.origPy + dyPct, -80), 180);
 
         onPositionChange(drag.id, newX, newY);
       }
@@ -182,8 +180,9 @@ export default function DraggableOverlayEditor({
         const dx = client.x - resize.startX;
         const dy = client.y - resize.startY;
 
-        const newW = Math.min(Math.max(resize.origW + dx, 40), resize.containerW * 0.95);
-        const newH = Math.min(Math.max(resize.origH + dy, 20), resize.containerH * 0.95);
+        // Allow very large sizes for full-width banners, etc.
+        const newW = Math.min(Math.max(resize.origW + dx, 10), resize.containerW * 4);
+        const newH = Math.min(Math.max(resize.origH + dy, 10), resize.containerH * 4);
 
         onSizeChange(resize.id, Math.round(newW), Math.round(newH));
       }
