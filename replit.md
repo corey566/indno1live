@@ -12,14 +12,20 @@ A Next.js 16 sports live streaming platform for a betting company, supporting Cr
 - **Styling**: Tailwind CSS v4
 
 ### Key Features
-1. **YouTube Live Streaming** - Embed YouTube live feeds with autoplay
-2. **Video Overlays** - Logo, banner, and full-screen ad overlays with countdown timer and auto-loop
-3. **Drag-and-Drop Overlay Editor** - Visually drag overlays to any position on a video preview; resize with handle
-4. **File Upload** - Upload images, GIFs, and videos (up to 20MB) for overlays; saved to `/public/uploads/`
-5. **Real-Time Ad Control** - Admin "Start Ad" / "Stop Ad" buttons; StreamPlayer polls every 4s for live state changes; ad loops automatically
-6. **Admin Dashboard** - Secure dashboard to manage streams, schedules, overlays
-7. **Multi-Sport Support** - Cricket, Football, Basketball (tabs); Tennis in DB
-8. **Homepage Random Rotation** - `HomeLivePlayer` shuffles live DB streams on load, auto-rotates every 30s, falls back to static embed if none live
+1. **YouTube Live Streaming** - Embed YouTube live feeds with autoplay, hidden controls, oversized iframe to clip branding
+2. **Branded Loading Overlay** - Custom "Loading Live Stream" overlay covers YouTube UI during buffering/startup; fades when playing
+3. **Mute/Unmute via postMessage** - Controls YouTube audio via YouTube IFrame API postMessage (no page reload); `enablejsapi=1` in embed URL
+4. **Fullscreen Support** - Browser Fullscreen API on the player container; ResizeObserver recalculates overlay positions in fullscreen
+5. **Auto-hide Player Controls** - Mute/fullscreen buttons fade in on hover/tap, auto-hide after 3s idle (desktop: hover, mobile: tap)
+6. **Video Overlay Anchoring** - Overlays anchored to the computed 16:9 video rectangle within the container; scales responsively with the visible video area
+7. **Full-screen Ad Overlay** - Admin triggers full-screen ad takeover with countdown; existing ad system preserved
+8. **Drag-and-Drop Overlay Editor** - Admin visually drags/resizes overlays on video preview; percentage-based coordinates
+9. **File Upload** - Upload images, GIFs, and videos (up to 20MB) for overlays; saved to `/public/uploads/`
+10. **Admin Dashboard** - Redesigned broadcast control panel aesthetic; stats, stream list, cleaner UX
+11. **Premium Betting CTA** - Conversion-focused section below the live video with urgency messaging and animated CTAs
+12. **Multi-Sport Support** - Cricket, Football, Basketball (tabs); Tennis in DB
+13. **Mobile-First Homepage** - Responsive casino bets table (hides columns on small screens), responsive sport tabs, responsive stream header
+14. **Homepage Random Rotation** - `HomeLivePlayer` shuffles live DB streams on load, auto-rotates every 30s, falls back to static embed if none live
 
 ## Database Schema
 

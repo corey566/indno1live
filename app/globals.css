@@ -3696,6 +3696,39 @@
 
 /* components/YoutubePlayer.module.css */
 
+/* ============ Fullscreen player: remove aspect-ratio constraint ============ */
+:fullscreen .aspect-video,
+:-webkit-full-screen .aspect-video,
+:-moz-full-screen .aspect-video {
+  aspect-ratio: unset !important;
+  height: 100vh !important;
+  width: 100vw !important;
+}
+
+/* ============ Mobile responsive: Casino Bets table ============ */
+@media (max-width: 640px) {
+  .rowBettingHead {
+    grid-template-columns: 1.8fr 1fr 0.9fr;
+    font-size: 11px;
+    padding: 10px 12px;
+  }
+  .rowBettingHead span:nth-child(3),
+  .rowBettingHead span:nth-child(4),
+  .rowBettingHead span:nth-child(5) {
+    display: none;
+  }
+  .rowBettingData {
+    grid-template-columns: 1.8fr 1fr 0.9fr;
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+  .rowBettingData span:nth-child(3),
+  .rowBettingData span:nth-child(4),
+  .rowBettingData span:nth-child(5) {
+    display: none;
+  }
+}
+
 .videoWrapper {
   position: relative;
   padding-bottom: 56.25%; /* 16:9 Aspect Ratio */

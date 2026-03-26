@@ -337,17 +337,17 @@ export default function CasinoBets() {
 
   return (
     <div className="rowBetting w-full">
-      <div className="flex items-center">
+      <div className="flex items-center overflow-x-auto scrollbar-hide">
         {sportsCategories.map((sport) => (
           <button
             key={sport.id}
             onClick={() => setActiveTab(sport.id)}
-            className={`p-5 rounded-t-lg transition-all duration-200 flex items-center gap-2 whitespace-nowrap font-bold ${
+            className={`flex-shrink-0 rounded-t-lg transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap font-bold text-sm sm:text-base ${
               activeTab === sport.id
                 ? "bg-[#ffb800] text-black shadow-[0_-2px_10px_rgba(255,184,0,0.3)]"
                 : "text-[#8c6b3d] hover:text-[#ffb800]"
             }`}
-            style={{ padding: "20px" }}
+            style={{ padding: "12px 14px" }}
           >
             <span>{sport.icon}</span>
             {sport.label}

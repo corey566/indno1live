@@ -91,20 +91,20 @@ export default function HomeLivePlayer({ newsText }: { newsText?: string }) {
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-3">
+    <div className="w-full max-w-5xl mx-auto space-y-2.5">
       {/* Stream header bar */}
-      <div className="flex items-center justify-between gap-4 flex-wrap px-1">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">{SPORT_ICONS[current.sport_type] || "🎯"}</span>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-white font-black text-base tracking-tight">{current.title}</span>
-              <span className="flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase px-2.5 py-0.5 rounded-full shadow-lg shadow-red-900/40">
+      <div className="flex items-center justify-between gap-3 flex-wrap px-1">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="text-xl sm:text-2xl shrink-0">{SPORT_ICONS[current.sport_type] || "🎯"}</span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-white font-black text-sm sm:text-base tracking-tight truncate max-w-[160px] sm:max-w-none">{current.title}</span>
+              <span className="flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase px-2 py-0.5 rounded-full shadow-lg shadow-red-900/40 shrink-0">
                 <span className="animate-pulse">●</span> LIVE
               </span>
             </div>
             {(current.team1 || current.team2) && (
-              <div className="text-amber-300/60 text-xs font-medium mt-0.5">
+              <div className="text-amber-300/60 text-xs font-medium mt-0.5 truncate">
                 {current.team1}{current.team2 ? ` vs ${current.team2}` : ""}
               </div>
             )}
