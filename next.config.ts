@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
+const replitDomain = process.env.REPLIT_DOMAINS?.split(",")[0];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: replitDomain ? [replitDomain] : [],
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "**" },
+    ],
+  },
 };
 
 export default nextConfig;
