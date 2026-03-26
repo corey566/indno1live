@@ -389,20 +389,22 @@ export default function StreamPlayer({
             {isVideo(activeAd.image_url) ? (
               <video
                 src={activeAd.image_url}
-                style={{ width: activeAd.width || "100%", height: activeAd.height || "100%", objectFit: "contain" }}
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
                 autoPlay
                 muted
                 loop
+                playsInline
               />
             ) : (
               <img
                 src={activeAd.image_url}
                 alt="Advertisement"
                 style={{
-                  width: activeAd.width < 200 ? "100%" : activeAd.width,
-                  maxWidth: "100%",
-                  maxHeight: "100%",
-                  objectFit: "contain",
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
                 }}
               />
             )}

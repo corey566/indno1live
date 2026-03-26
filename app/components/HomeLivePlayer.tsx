@@ -87,7 +87,7 @@ export default function HomeLivePlayer({ newsText }: { newsText?: string }) {
   }
 
   if (!current) {
-    return <FallbackEmbed newsText={newsText} />;
+    return <NoLiveAvailable />;
   }
 
   return (
@@ -162,50 +162,35 @@ export default function HomeLivePlayer({ newsText }: { newsText?: string }) {
   );
 }
 
-const FALLBACK_URL = "https://www.youtube-nocookie.com/embed/QqB8gshJv7o";
-
-function FallbackEmbed({ newsText }: { newsText?: string }) {
-  const newsDuration = Math.trunc(((newsText || "").length) * 0.25) || 20;
+function NoLiveAvailable() {
   return (
     <div className="w-full max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-3 px-1">
-        <span className="flex items-center gap-1.5 bg-red-600 text-white text-xs font-black uppercase px-3 py-1 rounded-full shadow-lg shadow-red-900/40">
-          <span className="animate-pulse">●</span> LIVE
-        </span>
-        <span className="text-amber-300/50 text-xs font-medium">Live Broadcast</span>
-      </div>
-
-      <div className="relative">
-        <div className="absolute -inset-1 rounded-2xl opacity-20 blur-xl pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse at center, #ca8a04, transparent 70%)' }} />
-        <div className="relative w-full overflow-hidden rounded-2xl border border-amber-900/30 shadow-2xl aspect-video bg-black">
-          <iframe
-            src={`${FALLBACK_URL}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1`}
-            title="Live Stream"
-            frameBorder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            style={{ position: 'absolute', top: '-5%', left: '-5%', width: '110%', height: '110%', border: 'none', pointerEvents: 'none' }}
-          />
-          {newsText && (
-            <div className="absolute bottom-0 left-0 w-full z-30 pointer-events-none">
-              <div className="flex items-stretch bg-black/80 backdrop-blur-md border-t border-amber-700/50">
-                <div className="bg-gradient-to-r from-amber-600 to-orange-600 text-white px-4 py-1.5 flex items-center justify-center font-black italic uppercase text-xs tracking-tighter whitespace-nowrap">
-                  <span className="animate-pulse mr-2">●</span> LIVE
-                </div>
-                <div className="flex-1 py-1.5 overflow-hidden whitespace-nowrap flex items-center">
-                  <motion.div
-                    initial={{ x: "100%" }}
-                    animate={{ x: "-100%" }}
-                    transition={{ repeat: Infinity, duration: newsDuration, ease: "linear" }}
-                    className="inline-block text-amber-100 font-bold text-sm uppercase px-4"
-                  >
-                    {newsText} • {newsText}
-                  </motion.div>
-                </div>
-              </div>
-            </div>
-          )}
+      <div className="w-full aspect-video rounded-2xl border border-amber-900/20 flex flex-col items-center justify-center gap-4 relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, #1a0a03, #2a1005, #1a0a03)' }}>
+        {/* decorative glow */}
+        <div className="absolute inset-0 opacity-30 pointer-events-none"
+          style={{ backgroundImage: 'radial-gradient(ellipse at 50% 40%, rgba(202,138,4,0.18) 0%, transparent 70%)' }} />
+        {/* icon */}
+        <div className="relative z-10 flex flex-col items-center gap-3 text-center px-6">
+          <div className="w-20 h-20 rounded-full border-2 border-amber-900/40 flex items-center justify-center mb-1"
+            style={{ background: 'rgba(180,83,9,0.08)' }}>
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(180,83,9,0.6)" strokeWidth="1.5">
+              <path d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.9L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <h3 className="text-white font-black text-xl tracking-tight">No Live Stream Available</h3>
+          <p className="text-amber-300/40 text-sm max-w-xs leading-relaxed">
+            There are no live events at the moment. Check back soon for upcoming matches.
+          </p>
+          <a
+            href="https://4498.indno1f.com/?menuId=sports"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex items-center gap-2 font-black text-sm uppercase tracking-widest px-6 py-3 rounded-xl text-black shadow-lg"
+            style={{ background: 'linear-gradient(135deg, #fbbf24, #f97316)' }}
+          >
+            ⚡ Explore Live Betting
+          </a>
         </div>
       </div>
     </div>

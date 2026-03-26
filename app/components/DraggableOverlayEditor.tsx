@@ -45,7 +45,6 @@ function extractYouTubeId(url: string): string | null {
   }
 }
 
-// All info we need captured at drag-start, so no stale closure issues
 interface DragState {
   id: number;
   startX: number;
@@ -68,6 +67,9 @@ interface ResizeState {
   containerH: number;
 }
 
+// Reference width used in StreamPlayer for scale calculations
+const REFERENCE_WIDTH = 1280;
+
 export default function DraggableOverlayEditor({
   overlays,
   onPositionChange,
@@ -81,11 +83,27 @@ export default function DraggableOverlayEditor({
 
   const [selected, setSelected] = useState<number | null>(null);
   const [showStream, setShowStream] = useState(true);
+  // Track real container width so overlay sizes match StreamPlayer's scale factor
+  const [containerWidth, setContainerWidth] = useState(0);
 
   const videoId = extractYouTubeId(youtubeUrl || "");
   const embedUrl = videoId
     ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&modestbranding=1&rel=0&controls=0&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1`
     : null;
+
+  // Keep containerWidth in sync using ResizeObserver — same approach as StreamPlayer
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+    ro.observe(el);
+    setContainerWidth(el.getBoundingClientRect().width);
+    return () => ro.disconnect();
+  }, []);
 
   const getClient = (e: MouseEvent | TouchEvent) => {
     if ("touches" in e && e.touches.length > 0) {
@@ -110,7 +128,6 @@ export default function DraggableOverlayEditor({
 
       setSelected(overlay.id);
 
-      // Capture everything at mousedown — no need to look up overlay later
       dragRef.current = {
         id: overlay.id,
         startX: clientX,
@@ -139,6 +156,9 @@ export default function DraggableOverlayEditor({
 
       setSelected(overlay.id);
 
+      // Resize deltas are in screen pixels; we need to convert them back to
+      // reference-space pixels so stored values match what StreamPlayer expects.
+      // We store this scale in containerH so the move handler can un-scale.
       resizeRef.current = {
         id: overlay.id,
         startX: clientX,
@@ -169,7 +189,6 @@ export default function DraggableOverlayEditor({
         const dxPct = (dx / drag.containerW) * 100;
         const dyPct = (dy / drag.containerH) * 100;
 
-        // Allow going outside frame (negative or >100%) so overlays can bleed off edges
         const newX = Math.min(Math.max(drag.origPx + dxPct, -80), 180);
         const newY = Math.min(Math.max(drag.origPy + dyPct, -80), 180);
 
@@ -180,9 +199,10 @@ export default function DraggableOverlayEditor({
         const dx = client.x - resize.startX;
         const dy = client.y - resize.startY;
 
-        // Allow very large sizes for full-width banners, etc.
-        const newW = Math.min(Math.max(resize.origW + dx, 10), resize.containerW * 4);
-        const newH = Math.min(Math.max(resize.origH + dy, 10), resize.containerH * 4);
+        // Convert screen-pixel delta back to reference-space pixels
+        const scale = resize.containerW > 0 ? REFERENCE_WIDTH / resize.containerW : 1;
+        const newW = Math.min(Math.max(resize.origW + dx * scale, 10), REFERENCE_WIDTH * 4);
+        const newH = Math.min(Math.max(resize.origH + dy * scale, 10), resize.containerH * 4 * scale);
 
         onSizeChange(resize.id, Math.round(newW), Math.round(newH));
       }
@@ -208,12 +228,16 @@ export default function DraggableOverlayEditor({
 
   const activeOverlays = overlays.filter((o) => o.is_active);
 
+  // Scale factor: same formula as StreamPlayer uses
+  const scale = containerWidth > 0 ? containerWidth / REFERENCE_WIDTH : 1;
+
   return (
     <div className="space-y-3">
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-3">
-        <p className="text-zinc-400 text-xs">
-          Drag overlays anywhere on the preview. Use the ↘ handle to resize.
+        <p className="text-amber-300/40 text-xs">
+          Drag overlays on the preview below. Use the ↘ handle to resize.
+          Overlay sizes are scaled to match the live player exactly.
         </p>
         {embedUrl && (
           <button
@@ -222,7 +246,7 @@ export default function DraggableOverlayEditor({
             className={`shrink-0 text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors ${
               showStream
                 ? "bg-red-600/20 border-red-600/50 text-red-400"
-                : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-white"
+                : "bg-amber-950/40 border-amber-900/30 text-amber-400/70 hover:text-white"
             }`}
           >
             {showStream ? "▶ Stream ON" : "▶ Stream OFF"}
@@ -230,20 +254,27 @@ export default function DraggableOverlayEditor({
         )}
       </div>
 
+      {/* Scale info */}
+      {containerWidth > 0 && (
+        <p className="text-amber-900/60 text-xs">
+          Preview scale: {Math.round(scale * 100)}% of reference (1280px). Overlays appear at the same relative size as in the live player.
+        </p>
+      )}
+
       {/* Editor canvas */}
       <div
         ref={containerRef}
-        className="relative w-full rounded-xl overflow-hidden border border-zinc-700"
+        className="relative w-full rounded-xl overflow-hidden border border-amber-900/40"
         style={{
           aspectRatio: "16 / 9",
-          background: "#000",
+          background: "#0d0503",
           userSelect: "none",
           touchAction: "none",
           minHeight: "180px",
         }}
         onClick={() => setSelected(null)}
       >
-        {/* YouTube iframe — oversized 110% so YouTube branding at edges is clipped; pointer-events:none so drag works */}
+        {/* YouTube iframe */}
         {embedUrl && showStream ? (
           <iframe
             src={embedUrl}
@@ -258,19 +289,23 @@ export default function DraggableOverlayEditor({
             style={{ zIndex: 1, pointerEvents: "none" }}
           >
             <div className="text-center">
-              <div className="text-zinc-700 text-5xl mb-2">▶</div>
-              <div className="text-zinc-600 text-xs uppercase tracking-widest">
+              <div className="text-amber-900/50 text-5xl mb-2">▶</div>
+              <div className="text-amber-900/40 text-xs uppercase tracking-widest">
                 {embedUrl ? "Stream hidden" : "Video Preview Area"}
               </div>
             </div>
           </div>
         )}
 
-        {/* Active overlays — always on top with high z-index */}
+        {/* Active overlays */}
         {activeOverlays.map((overlay) => {
           const isSelected = selected === overlay.id;
           const isActiveAd = overlay.type === "ad" && overlay.id === activeAdId;
           const isVideoFile = /\.(mp4|webm)(\?|$)/i.test(overlay.image_url);
+
+          // Apply same scale factor as StreamPlayer so editor matches player view exactly
+          const scaledW = Math.max(Number(overlay.width) * scale, 8);
+          const scaledH = Math.max(Number(overlay.height) * scale, 8);
 
           return (
             <div
@@ -281,8 +316,8 @@ export default function DraggableOverlayEditor({
               style={{
                 left: `${Number(overlay.pos_x)}%`,
                 top: `${Number(overlay.pos_y)}%`,
-                width: `${Number(overlay.width)}px`,
-                height: `${Number(overlay.height)}px`,
+                width: `${scaledW}px`,
+                height: `${scaledH}px`,
                 opacity: Number(overlay.opacity),
                 zIndex: isSelected ? 30 : 20,
                 cursor: "grab",
@@ -319,7 +354,7 @@ export default function DraggableOverlayEditor({
 
               {/* Label */}
               <div
-                className="absolute -top-6 left-0 text-xs bg-zinc-900/95 px-2 py-0.5 rounded text-white whitespace-nowrap border border-zinc-700"
+                className="absolute -top-6 left-0 text-xs bg-black/90 px-2 py-0.5 rounded text-white whitespace-nowrap border border-amber-900/40"
                 style={{ pointerEvents: "none" }}
               >
                 {TYPE_LABELS[overlay.type]}
@@ -328,7 +363,7 @@ export default function DraggableOverlayEditor({
 
               {/* Resize handle */}
               <div
-                className="absolute bottom-0 right-0 w-5 h-5 bg-white/90 rounded-tl flex items-center justify-center text-zinc-900 text-xs font-bold hover:bg-white transition-colors"
+                className="absolute bottom-0 right-0 w-5 h-5 bg-amber-500/90 rounded-tl flex items-center justify-center text-black text-xs font-bold hover:bg-amber-400 transition-colors"
                 style={{ zIndex: 31, cursor: "se-resize" }}
                 onMouseDown={(e) => {
                   e.stopPropagation();
@@ -351,7 +386,7 @@ export default function DraggableOverlayEditor({
             className="absolute inset-0 flex items-end justify-center pb-4"
             style={{ zIndex: 15, pointerEvents: "none" }}
           >
-            <p className="text-zinc-500 text-xs bg-black/60 px-3 py-1 rounded-full">
+            <p className="text-amber-900/50 text-xs bg-black/60 px-3 py-1 rounded-full">
               No active overlays — add one below
             </p>
           </div>
@@ -359,7 +394,7 @@ export default function DraggableOverlayEditor({
       </div>
 
       {/* Legend */}
-      <div className="flex gap-4 text-xs text-zinc-500">
+      <div className="flex gap-4 text-xs text-amber-300/40">
         <span><span className="text-blue-400 font-bold">—</span> Logo</span>
         <span><span className="text-orange-400 font-bold">—</span> Ad</span>
         <span><span className="text-purple-400 font-bold">—</span> Banner</span>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import pool from "@/lib/db";
 import StreamPlayer from "@/components/StreamPlayer";
+import BettingCTA from "@/components/BettingCTA";
 import Link from "next/link";
 
 interface Props {
@@ -37,6 +38,14 @@ const SPORT_ICONS: Record<string, string> = {
   other: "🎯",
 };
 
+const SPORT_NAMES: Record<string, string> = {
+  cricket: "Cricket",
+  football: "Football",
+  basketball: "Basketball",
+  tennis: "Tennis",
+  other: "Sports",
+};
+
 function StatusScreen({ type, title, scheduledAt }: {
   type: 'not-started' | 'ended' | 'unavailable';
   title: string;
@@ -49,44 +58,43 @@ function StatusScreen({ type, title, scheduledAt }: {
       sub: scheduledAt
         ? `Scheduled for ${new Date(scheduledAt).toLocaleString()}`
         : 'This match has not started yet. Please check back soon.',
-      color: 'from-amber-700 to-orange-800',
       badge: 'UPCOMING',
-      badgeColor: 'bg-amber-600',
+      badgeStyle: { background: 'linear-gradient(135deg, #b45309, #92400e)' },
     },
     'ended': {
       icon: '🏁',
       headline: 'Live Match Has Ended',
       sub: 'This broadcast has concluded. Thank you for watching.',
-      color: 'from-zinc-700 to-zinc-800',
       badge: 'ENDED',
-      badgeColor: 'bg-zinc-600',
+      badgeStyle: { background: 'linear-gradient(135deg, #374151, #1f2937)' },
     },
     'unavailable': {
       icon: '⚠️',
       headline: 'Video Not Available',
       sub: 'This stream is currently unavailable. Please try again later.',
-      color: 'from-red-900 to-zinc-900',
       badge: 'UNAVAILABLE',
-      badgeColor: 'bg-red-700',
+      badgeStyle: { background: 'linear-gradient(135deg, #7f1d1d, #450a0a)' },
     },
   };
 
   const c = configs[type];
 
   return (
-    <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-amber-900/30 shadow-2xl flex items-center justify-center"
-      style={{ background: 'linear-gradient(135deg, #1a0a03, #2e1005, #1a0a03)' }}>
-      <div className="absolute inset-0 opacity-20"
-        style={{ backgroundImage: 'radial-gradient(circle at 50% 50%, #ca8a04 0%, transparent 60%)' }} />
+    <div className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl flex items-center justify-center"
+      style={{ background: 'linear-gradient(135deg, #1a0a03, #2e1005, #1a0a03)', border: '1px solid rgba(180,83,9,0.2)' }}>
+      <div className="absolute inset-0 pointer-events-none"
+        style={{ backgroundImage: 'radial-gradient(circle at 50% 40%, rgba(202,138,4,0.12) 0%, transparent 65%)' }} />
       <div className="relative z-10 text-center px-8">
         <div className="text-6xl mb-4">{c.icon}</div>
-        <div className={`inline-flex items-center gap-2 ${c.badgeColor} text-white text-xs font-black uppercase px-3 py-1 rounded-full mb-4 tracking-widest`}>
+        <div className="inline-flex items-center gap-2 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full mb-4 tracking-widest"
+          style={c.badgeStyle}>
           {c.badge}
         </div>
         <h2 className="text-white font-black text-2xl mb-3">{c.headline}</h2>
-        <p className="text-amber-300/70 text-sm mb-2 font-medium">{title}</p>
-        <p className="text-zinc-400 text-xs">{c.sub}</p>
-        <Link href="/" className="mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:from-amber-500 hover:to-orange-500 transition-all shadow-lg">
+        <p className="text-amber-300/60 text-sm mb-2 font-medium">{title}</p>
+        <p className="text-amber-300/30 text-xs">{c.sub}</p>
+        <Link href="/" className="mt-6 inline-flex items-center gap-2 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all shadow-lg"
+          style={{ background: 'linear-gradient(135deg, #b45309, #c2410c)' }}>
           ← Back to Home
         </Link>
       </div>
@@ -101,6 +109,7 @@ export default async function WatchPage({ params }: Props) {
 
   const { stream, overlays } = data;
   const icon = SPORT_ICONS[stream.sport_type] || "🎯";
+  const sportName = SPORT_NAMES[stream.sport_type] || stream.sport_type;
 
   // Determine stream status
   let streamStatus: 'live' | 'not-started' | 'ended' | 'unavailable' = 'live';
@@ -114,72 +123,104 @@ export default async function WatchPage({ params }: Props) {
     }
   }
 
+  const matchLabel = stream.team1 && stream.team2
+    ? `${stream.team1} vs ${stream.team2}`
+    : stream.team1 || stream.team2 || null;
+
   return (
-    <div className="min-h-screen text-white" style={{ background: 'linear-gradient(to bottom, #1f0d04, #150a03)' }}>
-      <div className="max-w-5xl mx-auto px-4 py-6">
+    <div className="min-h-screen text-white" style={{ background: 'linear-gradient(to bottom, #1f0d04, #120803)' }}>
+      <div className="w-full max-w-5xl mx-auto px-4 py-6 flex flex-col items-center gap-5">
 
         {/* Back navigation */}
-        <Link href="/" className="inline-flex items-center gap-2 text-amber-400/60 hover:text-amber-400 text-sm font-medium transition-colors mb-5">
-          ← Back to Home
-        </Link>
+        <div className="w-full">
+          <Link href="/" className="inline-flex items-center gap-2 text-amber-400/50 hover:text-amber-400 text-sm font-medium transition-colors">
+            ← Back to Home
+          </Link>
+        </div>
 
-        {/* Match header */}
-        <div className="mb-5 p-4 rounded-xl border border-amber-900/30"
-          style={{ background: 'linear-gradient(135deg, #2a1005, #1f0d04)' }}>
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className="text-2xl">{icon}</span>
-                <span className="text-amber-400/70 text-xs uppercase tracking-widest font-bold capitalize
-                  bg-amber-950/50 px-2 py-0.5 rounded border border-amber-900/30">{stream.sport_type}</span>
-                {streamStatus === 'live' ? (
-                  <span className="flex items-center gap-1 bg-red-600 text-white text-xs font-black uppercase px-2 py-0.5 rounded-full shadow-lg shadow-red-900/30">
-                    <span className="animate-pulse">●</span> LIVE
+        {/* Match header — full width, styled card */}
+        <div className="w-full rounded-2xl overflow-hidden"
+          style={{ background: 'linear-gradient(135deg, #2e1408, #1a0a03)', border: '1px solid rgba(180,83,9,0.25)' }}>
+          {/* Accent top bar */}
+          <div className="h-0.5 w-full"
+            style={{
+              background: streamStatus === 'live'
+                ? 'linear-gradient(to right, #ef4444, #b91c1c)'
+                : 'linear-gradient(to right, #b45309, #c2410c)',
+            }}
+          />
+          <div className="px-5 py-4 flex items-start justify-between gap-4 flex-wrap">
+            <div className="flex items-start gap-3">
+              <div className="text-3xl mt-0.5">{icon}</div>
+              <div>
+                {/* Sport + status badges */}
+                <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                  <span className="text-amber-400/70 text-[11px] uppercase tracking-widest font-bold px-2.5 py-0.5 rounded-full"
+                    style={{ background: 'rgba(180,83,9,0.15)', border: '1px solid rgba(180,83,9,0.25)' }}>
+                    {sportName}
                   </span>
-                ) : streamStatus === 'not-started' ? (
-                  <span className="flex items-center gap-1 bg-amber-700 text-white text-xs font-bold uppercase px-2 py-0.5 rounded-full">
-                    ◷ Upcoming
-                  </span>
-                ) : streamStatus === 'ended' ? (
-                  <span className="flex items-center gap-1 bg-zinc-700 text-white text-xs font-bold uppercase px-2 py-0.5 rounded-full">
-                    ■ Ended
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1 bg-red-900 text-red-300 text-xs font-bold uppercase px-2 py-0.5 rounded-full">
-                    ✕ Unavailable
-                  </span>
+                  {streamStatus === 'live' && (
+                    <span className="flex items-center gap-1 bg-red-600 text-white text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full shadow shadow-red-900/40">
+                      <span className="animate-pulse">●</span> LIVE
+                    </span>
+                  )}
+                  {streamStatus === 'not-started' && (
+                    <span className="flex items-center gap-1 text-amber-400 text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-amber-700/40"
+                      style={{ background: 'rgba(180,83,9,0.15)' }}>
+                      ◷ Upcoming
+                    </span>
+                  )}
+                  {streamStatus === 'ended' && (
+                    <span className="text-zinc-400 text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-zinc-700/40"
+                      style={{ background: 'rgba(255,255,255,0.05)' }}>
+                      ■ Ended
+                    </span>
+                  )}
+                </div>
+                <h1 className="text-white font-black text-lg sm:text-xl leading-tight mb-1">{stream.title}</h1>
+                {matchLabel && (
+                  <p className="text-amber-300/50 text-sm font-medium">{matchLabel}</p>
+                )}
+                {stream.scheduled_at && !stream.is_live && (
+                  <p className="text-amber-400/35 text-xs mt-1 flex items-center gap-1">
+                    <span>📅</span>
+                    {new Date(stream.scheduled_at).toLocaleString()}
+                  </p>
                 )}
               </div>
-              <h1 className="text-xl font-black text-white">{stream.title}</h1>
-              {(stream.team1 || stream.team2) && (
-                <p className="text-amber-300/60 text-sm mt-1 font-medium">
-                  {stream.team1}{stream.team2 ? ` vs ${stream.team2}` : ""}
-                </p>
-              )}
-              {stream.scheduled_at && !stream.is_live && (
-                <p className="text-amber-400/40 text-xs mt-1.5 flex items-center gap-1">
-                  <span>📅</span>
-                  {new Date(stream.scheduled_at).toLocaleString()}
-                </p>
-              )}
             </div>
           </div>
         </div>
 
-        {/* Player or Status Screen */}
-        {streamStatus === 'live' ? (
-          <StreamPlayer
-            stream={stream}
-            overlays={overlays}
-            newsText="LIVE BROADCAST • INDNO1 PLATFORM ONLINE • Watch responsibly • Betting involves financial risk"
-          />
-        ) : (
-          <StatusScreen
-            type={streamStatus === 'unavailable' ? 'unavailable' : streamStatus}
-            title={stream.title}
-            scheduledAt={stream.scheduled_at}
-          />
-        )}
+        {/* Player or Status Screen — full width */}
+        <div className="w-full">
+          {streamStatus === 'live' ? (
+            <div className="relative">
+              <div className="absolute -inset-1 rounded-2xl opacity-15 blur-2xl pointer-events-none"
+                style={{ background: 'radial-gradient(ellipse at center, #ca8a04, transparent 70%)' }} />
+              <div className="relative rounded-2xl overflow-hidden border shadow-2xl"
+                style={{ borderColor: 'rgba(180,83,9,0.3)' }}>
+                <StreamPlayer
+                  stream={stream}
+                  overlays={overlays}
+                  newsText="LIVE BROADCAST • INDNO1 PLATFORM ONLINE • Watch responsibly • Betting involves financial risk"
+                />
+              </div>
+            </div>
+          ) : (
+            <StatusScreen
+              type={streamStatus === 'unavailable' ? 'unavailable' : streamStatus}
+              title={stream.title}
+              scheduledAt={stream.scheduled_at}
+            />
+          )}
+        </div>
+
+        {/* Betting CTA — always shown below the player/status */}
+        <div className="w-full">
+          <BettingCTA />
+        </div>
+
       </div>
     </div>
   );

@@ -305,7 +305,8 @@ export default function EditStream({
 
   if (loading)
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500">
+      <div className="min-h-screen flex items-center justify-center text-amber-300/40"
+        style={{ background: 'linear-gradient(to bottom, #1f0d04, #120602)' }}>
         Loading...
       </div>
     );
@@ -317,22 +318,25 @@ export default function EditStream({
   );
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white">
-      <header className="border-b border-zinc-800 bg-zinc-900/50 backdrop-blur px-6 py-4 flex items-center gap-4 sticky top-0 z-50">
+    <div className="min-h-screen text-white" style={{ background: 'linear-gradient(to bottom, #1f0d04, #120602)' }}>
+      <header className="sticky top-0 z-50 backdrop-blur px-6 py-4 flex items-center gap-4"
+        style={{ background: 'rgba(18,6,2,0.85)', borderBottom: '1px solid rgba(180,83,9,0.2)' }}>
         <Link
           href="/admin"
-          className="text-zinc-500 hover:text-white transition-colors text-sm"
+          className="text-amber-400/50 hover:text-amber-400 transition-colors text-sm font-medium"
         >
           ← Dashboard
         </Link>
-        <h1 className="font-black uppercase tracking-widest text-sm">
+        <div className="w-px h-4 bg-amber-900/40" />
+        <h1 className="font-black uppercase tracking-widest text-sm text-amber-300/80">
           Edit Stream
         </h1>
         <div className="ml-auto flex gap-3">
           <Link
             href={`/watch/${id}`}
             target="_blank"
-            className="text-xs border border-zinc-700 hover:border-zinc-500 text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg transition-colors"
+            className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors text-amber-400/70 hover:text-amber-300"
+            style={{ border: '1px solid rgba(180,83,9,0.3)', background: 'rgba(180,83,9,0.08)' }}
           >
             Watch ↗
           </Link>
@@ -341,12 +345,12 @@ export default function EditStream({
 
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-4 py-3 rounded-lg">
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-4 py-3 rounded-xl">
             {error}
           </div>
         )}
         {success && (
-          <div className="bg-green-500/10 border border-green-500/30 text-green-400 text-sm px-4 py-3 rounded-lg">
+          <div className="bg-green-500/10 border border-green-500/30 text-green-400 text-sm px-4 py-3 rounded-xl">
             {success}
           </div>
         )}
@@ -354,13 +358,14 @@ export default function EditStream({
         {/* Stream Form */}
         <form
           onSubmit={saveStream}
-          className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-5"
+          className="rounded-2xl p-6 space-y-5"
+          style={{ background: 'linear-gradient(135deg, #2e1408, #1a0a03)', border: '1px solid rgba(180,83,9,0.25)' }}
         >
-          <h2 className="font-bold uppercase tracking-widest text-xs text-zinc-500">
+          <h2 className="font-bold uppercase tracking-widest text-xs text-amber-400/60">
             Stream Details
           </h2>
           <div>
-            <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-2">
+            <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-2">
               Title
             </label>
             <input
@@ -369,11 +374,12 @@ export default function EditStream({
               onChange={(e) => setStream({ ...stream, title: e.target.value })}
               required
               maxLength={255}
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-red-500"
+              className="w-full rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none"
+              style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.3)' }}
             />
           </div>
           <div>
-            <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-2">
+            <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-2">
               Sport
             </label>
             <div className="flex gap-2 flex-wrap">
@@ -382,7 +388,19 @@ export default function EditStream({
                   key={s}
                   type="button"
                   onClick={() => setStream({ ...stream, sport_type: s })}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize border transition-colors ${stream.sport_type === s ? "border-red-500 bg-red-600/20 text-red-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-colors ${
+                    stream.sport_type === s
+                      ? "text-white"
+                      : "text-amber-300/50 hover:text-amber-300"
+                  }`}
+                  style={{
+                    background: stream.sport_type === s
+                      ? 'linear-gradient(135deg, #b45309, #c2410c)'
+                      : 'rgba(180,83,9,0.1)',
+                    border: stream.sport_type === s
+                      ? '1px solid rgba(245,158,11,0.4)'
+                      : '1px solid rgba(180,83,9,0.2)',
+                  }}
                 >
                   {s}
                 </button>
@@ -390,7 +408,7 @@ export default function EditStream({
             </div>
           </div>
           <div>
-            <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-2">
+            <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-2">
               YouTube URL
             </label>
             <input
@@ -400,12 +418,13 @@ export default function EditStream({
                 setStream({ ...stream, youtube_url: e.target.value })
               }
               required
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-red-500"
+              className="w-full rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none"
+              style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.3)' }}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-2">
+              <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-2">
                 Team 1
               </label>
               <input
@@ -415,11 +434,12 @@ export default function EditStream({
                   setStream({ ...stream, team1: e.target.value })
                 }
                 maxLength={150}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-red-500"
+                className="w-full rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none"
+                style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.3)' }}
               />
             </div>
             <div>
-              <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-2">
+              <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-2">
                 Team 2
               </label>
               <input
@@ -429,13 +449,14 @@ export default function EditStream({
                   setStream({ ...stream, team2: e.target.value })
                 }
                 maxLength={150}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-red-500"
+                className="w-full rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none"
+                style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.3)' }}
               />
             </div>
           </div>
           <div>
-            <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-2">
-              Scheduled Date & Time
+            <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-2">
+              Scheduled Date &amp; Time
             </label>
             <input
               type="datetime-local"
@@ -447,7 +468,8 @@ export default function EditStream({
               onChange={(e) =>
                 setStream({ ...stream, scheduled_at: e.target.value })
               }
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-red-500"
+              className="w-full rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none"
+              style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.3)' }}
             />
           </div>
           <div className="flex items-center gap-6">
@@ -463,20 +485,22 @@ export default function EditStream({
                   onClick={() =>
                     setStream({ ...stream, [key]: !(stream as any)[key] })
                   }
-                  className={`w-12 h-6 rounded-full transition-colors relative ${(stream as any)[key] ? color : "bg-zinc-700"}`}
+                  className={`w-12 h-6 rounded-full transition-colors relative ${(stream as any)[key] ? color : "bg-amber-950/60"}`}
+                  style={{ border: '1px solid rgba(180,83,9,0.3)' }}
                 >
                   <div
                     className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${(stream as any)[key] ? "translate-x-7" : "translate-x-1"}`}
                   />
                 </div>
-                <span className="text-sm font-bold">{label}</span>
+                <span className="text-sm font-bold text-amber-300/80">{label}</span>
               </label>
             ))}
           </div>
           <button
             type="submit"
             disabled={saving}
-            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white py-3 rounded-lg text-sm font-bold uppercase tracking-widest transition-colors"
+            className="w-full disabled:opacity-50 text-black py-3 rounded-xl text-sm font-black uppercase tracking-widest transition-all hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, #fbbf24, #f97316)' }}
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>
@@ -484,11 +508,19 @@ export default function EditStream({
 
         {/* Ad Control Panel */}
         <div
-          className={`border rounded-xl p-6 space-y-4 transition-colors ${stream.ad_active ? "bg-orange-900/20 border-orange-600/50" : "bg-zinc-900 border-zinc-800"}`}
+          className={`rounded-2xl p-6 space-y-4 transition-colors ${stream.ad_active ? "border-orange-600/50" : ""}`}
+          style={{
+            background: stream.ad_active
+              ? 'linear-gradient(135deg, #3d1a02, #2a1005)'
+              : 'linear-gradient(135deg, #2e1408, #1a0a03)',
+            border: stream.ad_active
+              ? '1px solid rgba(249,115,22,0.4)'
+              : '1px solid rgba(180,83,9,0.25)',
+          }}
         >
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-bold uppercase tracking-widest text-xs text-zinc-500">
+              <h2 className="font-bold uppercase tracking-widest text-xs text-amber-400/60">
                 Ad Control
               </h2>
               {stream.ad_active && activeAdOverlay && (
@@ -501,7 +533,8 @@ export default function EditStream({
               <button
                 onClick={() => toggleAd(false, null)}
                 disabled={togglingAd}
-                className="bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+                className="text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+                style={{ background: 'rgba(180,83,9,0.2)', border: '1px solid rgba(180,83,9,0.4)' }}
               >
                 ⏹ Stop Ad
               </button>
@@ -509,7 +542,7 @@ export default function EditStream({
           </div>
 
           {adOverlays.length === 0 ? (
-            <p className="text-zinc-600 text-sm">
+            <p className="text-amber-300/30 text-sm">
               Add an ad overlay below to enable ad controls.
             </p>
           ) : (
@@ -520,7 +553,8 @@ export default function EditStream({
                 return (
                   <div
                     key={ad.id}
-                    className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${isActive ? "border-orange-500 bg-orange-500/10" : "border-zinc-700 bg-zinc-800/50"}`}
+                    className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${isActive ? "border-orange-500/60 bg-orange-500/10" : ""}`}
+                    style={!isActive ? { background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(180,83,9,0.2)' } : {}}
                   >
                     <div className="w-16 h-10 bg-zinc-700 rounded overflow-hidden shrink-0">
                       {ad.image_url.match(/\.(mp4|webm)/i) ? (
@@ -566,8 +600,9 @@ export default function EditStream({
         </div>
 
         {/* Drag-and-drop Overlay Editor */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="font-bold uppercase tracking-widest text-xs text-zinc-500">
+        <div className="rounded-2xl p-6 space-y-4"
+          style={{ background: 'linear-gradient(135deg, #2e1408, #1a0a03)', border: '1px solid rgba(180,83,9,0.25)' }}>
+          <h2 className="font-bold uppercase tracking-widest text-xs text-amber-400/60">
             Overlay Editor
           </h2>
           <DraggableOverlayEditor
@@ -584,10 +619,15 @@ export default function EditStream({
               {overlays.map((o) => (
                 <div
                   key={o.id}
-                  className={`rounded-lg border transition-colors ${o.is_active ? "border-zinc-700 bg-zinc-800/50" : "border-zinc-800 bg-zinc-900/30"}`}
+                  className="rounded-xl transition-colors"
+                  style={{
+                    background: o.is_active ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.15)',
+                    border: o.is_active ? '1px solid rgba(180,83,9,0.3)' : '1px solid rgba(180,83,9,0.15)',
+                    opacity: o.is_active ? 1 : 0.6,
+                  }}
                 >
                   <div className="flex items-center gap-3 p-3">
-                    <div className={`w-12 h-8 bg-zinc-700 rounded overflow-hidden shrink-0 ${!o.is_active ? "opacity-40" : ""}`}>
+                    <div className="w-12 h-8 rounded overflow-hidden shrink-0" style={{ background: 'rgba(0,0,0,0.4)' }}>
                       {o.image_url.match(/\.(mp4|webm)/i) ? (
                         <video src={o.image_url} className="w-full h-full object-cover" muted />
                       ) : (
@@ -600,35 +640,35 @@ export default function EditStream({
                           {o.type}
                         </span>
                         {!o.is_active && (
-                          <span className="text-xs text-zinc-600 uppercase font-bold">hidden</span>
+                          <span className="text-xs text-amber-900/60 uppercase font-bold">hidden</span>
                         )}
-                        <span className="text-xs text-zinc-500">
+                        <span className="text-xs text-amber-300/40">
                           {formatNumber(o.pos_x)}%, {formatNumber(o.pos_y)}%
                         </span>
-                        <span className="text-xs text-zinc-600">
+                        <span className="text-xs text-amber-300/30">
                           {o.width}×{o.height}px
                         </span>
                       </div>
-                      <div className="text-xs text-zinc-600 truncate mt-0.5">
+                      <div className="text-xs text-amber-300/25 truncate mt-0.5">
                         {o.image_url.split("/").pop()}
                       </div>
                     </div>
                     <button
                       onClick={() => toggleOverlayActive(o)}
-                      className={`shrink-0 text-xs px-2 py-1 rounded border transition-colors font-bold ${o.is_active ? "border-zinc-600 text-zinc-400 hover:border-red-600 hover:text-red-400" : "border-green-700 text-green-500 hover:border-green-500"}`}
+                      className={`shrink-0 text-xs px-2 py-1 rounded border transition-colors font-bold ${o.is_active ? "border-amber-800/40 text-amber-300/50 hover:border-red-600 hover:text-red-400" : "border-green-700/60 text-green-500 hover:border-green-500"}`}
                     >
                       {o.is_active ? "Hide" : "Show"}
                     </button>
                     <button
                       onClick={() => deleteOverlay(o.id)}
-                      className="shrink-0 text-xs px-2 py-1 rounded border border-zinc-800 text-zinc-600 hover:border-red-900 hover:text-red-500 transition-colors"
+                      className="shrink-0 text-xs px-2 py-1 rounded border border-red-900/30 text-red-500/40 hover:border-red-700 hover:text-red-400 transition-colors"
                     >
                       Del
                     </button>
                   </div>
                   {/* Opacity slider */}
                   <div className="px-3 pb-3 flex items-center gap-3">
-                    <span className="text-xs text-zinc-600 w-14 shrink-0">Opacity</span>
+                    <span className="text-xs text-amber-300/30 w-14 shrink-0">Opacity</span>
                     <input
                       type="range"
                       min="0"
@@ -659,9 +699,10 @@ export default function EditStream({
           {/* Add overlay form */}
           <form
             onSubmit={addOverlay}
-            className="border border-zinc-800 rounded-lg p-4 space-y-4 mt-4"
+            className="rounded-xl p-4 space-y-4 mt-4"
+            style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(180,83,9,0.2)' }}
           >
-            <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-amber-400/60">
               Add Overlay
             </h3>
             <div className="grid grid-cols-3 gap-2">
@@ -670,7 +711,17 @@ export default function EditStream({
                   key={t}
                   type="button"
                   onClick={() => setOverlayForm({ ...overlayForm, type: t })}
-                  className={`py-2 rounded-lg text-xs font-bold capitalize border transition-colors ${overlayForm.type === t ? "border-red-500 bg-red-600/20 text-red-400" : "border-zinc-700 text-zinc-400"}`}
+                  className={`py-2 rounded-lg text-xs font-bold capitalize transition-colors ${
+                    overlayForm.type === t ? "text-white" : "text-amber-300/50 hover:text-amber-300"
+                  }`}
+                  style={{
+                    background: overlayForm.type === t
+                      ? 'linear-gradient(135deg, #b45309, #c2410c)'
+                      : 'rgba(180,83,9,0.1)',
+                    border: overlayForm.type === t
+                      ? '1px solid rgba(245,158,11,0.4)'
+                      : '1px solid rgba(180,83,9,0.2)',
+                  }}
                 >
                   {t === "ad"
                     ? "📢 Ad"
@@ -683,7 +734,7 @@ export default function EditStream({
 
             {/* Upload or URL */}
             <div>
-              <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-2">
+              <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-2">
                 Media (Image / GIF / Video)
               </label>
               <div className="flex gap-2">
@@ -691,7 +742,8 @@ export default function EditStream({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingFile}
-                  className="shrink-0 bg-zinc-700 hover:bg-zinc-600 disabled:opacity-50 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-1"
+                  className="shrink-0 disabled:opacity-50 text-amber-300/80 text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-1 hover:text-white"
+                  style={{ background: 'rgba(180,83,9,0.2)', border: '1px solid rgba(180,83,9,0.3)' }}
                 >
                   {uploadingFile ? "Uploading..." : "⬆ Upload"}
                 </button>
@@ -705,7 +757,8 @@ export default function EditStream({
                     })
                   }
                   placeholder="or paste URL..."
-                  className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-red-500"
+                  className="flex-1 rounded-lg px-3 py-2 text-white text-sm focus:outline-none placeholder-amber-300/20"
+                  style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.25)' }}
                 />
               </div>
               <input
@@ -716,7 +769,7 @@ export default function EditStream({
                 onChange={handleFileChange}
               />
               {overlayForm.image_url && (
-                <div className="mt-2 h-16 bg-zinc-800 rounded-lg overflow-hidden">
+                <div className="mt-2 h-16 rounded-lg overflow-hidden" style={{ background: 'rgba(0,0,0,0.4)' }}>
                   {overlayForm.image_url.match(/\.(mp4|webm)/i) ? (
                     <video
                       src={overlayForm.image_url}
@@ -736,7 +789,7 @@ export default function EditStream({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-1">
+                <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-1">
                   Width (px)
                 </label>
                 <input
@@ -750,11 +803,12 @@ export default function EditStream({
                   }
                   min={20}
                   max={800}
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-red-500"
+                  className="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
+                  style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.25)' }}
                 />
               </div>
               <div>
-                <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-1">
+                <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-1">
                   Height (px)
                 </label>
                 <input
@@ -768,11 +822,12 @@ export default function EditStream({
                   }
                   min={10}
                   max={600}
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-red-500"
+                  className="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
+                  style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.25)' }}
                 />
               </div>
               <div>
-                <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-1">
+                <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-1">
                   Opacity (0–1)
                 </label>
                 <input
@@ -787,12 +842,13 @@ export default function EditStream({
                   min={0}
                   max={1}
                   step={0.05}
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-red-500"
+                  className="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
+                  style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.25)' }}
                 />
               </div>
               {overlayForm.type === "ad" && (
                 <div>
-                  <label className="block text-zinc-400 text-xs uppercase tracking-widest mb-1">
+                  <label className="block text-amber-300/50 text-xs uppercase tracking-widest mb-1">
                     Loop Duration (s)
                   </label>
                   <input
@@ -806,7 +862,8 @@ export default function EditStream({
                     }
                     min={1}
                     max={300}
-                    className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-red-500"
+                    className="w-full rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
+                    style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(180,83,9,0.25)' }}
                   />
                 </div>
               )}
@@ -815,7 +872,8 @@ export default function EditStream({
             <button
               type="submit"
               disabled={addingOverlay || uploadingFile}
-              className="w-full border border-red-600 hover:bg-red-600/20 disabled:opacity-50 text-red-400 py-2 rounded-lg text-sm font-bold uppercase tracking-widest transition-colors"
+              className="w-full disabled:opacity-50 text-amber-300/80 hover:text-white py-2 rounded-xl text-sm font-bold uppercase tracking-widest transition-colors"
+              style={{ background: 'rgba(180,83,9,0.15)', border: '1px solid rgba(180,83,9,0.3)' }}
             >
               {addingOverlay ? "Adding..." : "+ Add Overlay"}
             </button>
